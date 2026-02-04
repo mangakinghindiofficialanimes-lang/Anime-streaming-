@@ -1,1 +1,62 @@
-<h2>User Streaming Page</h2>
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Anime Platform</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="user">
+<h1>🎌 Anime Streaming</h1>
+
+<button onclick="logout()">Logout</button>
+<hr>
+
+<div id="animeList"></div>
+
+<hr>
+
+<h3>📢 Official Channels</h3>
+<div class="official-links">
+  <a href="https://t.me/AnimePlatformOfficialsiteandapps" target="_blank">📢 Telegram Main Channel</a><br>
+  <a href="https://t.me/AnimePlatformSupport" target="_blank">🛠 Telegram Support</a>
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+if(!token) location.href="/login.html";
+
+fetch("/anime",{
+  headers:{ Authorization: token }
+})
+.then(res=>res.json())
+.then(data=>{
+  const list = document.getElementById("animeList");
+
+  if(data.length === 0){
+    list.innerHTML = "<p>No anime available.</p>";
+    return;
+  }
+
+  data.forEach((anime,i)=>{
+    const div = document.createElement("div");
+    div.style.margin = "15px 0";
+
+    div.innerHTML = `
+      <h3>${anime.title}</h3>
+      <a href="${anime.telegram}" target="_blank"
+         style="display:inline-block;padding:10px;background:var(--accent);color:white;border-radius:6px;text-decoration:none">
+         ▶ Watch on Telegram
+      </a>
+    `;
+    list.appendChild(div);
+  });
+});
+
+function logout(){
+  localStorage.removeItem("token");
+  location.href="/login.html";
+}
+</script>
+
+</body>
+</html>
