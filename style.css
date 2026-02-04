@@ -1,0 +1,18 @@
+
+body { font-family: Arial; background:#111; color:white; padding:20px; }
+.owner { --accent:#ff004c; }
+.co-owner { --accent:#ff6600; }
+.founder { --accent:#6a00ff; }
+.co-founder { --accent:#0099ff; }
+.manager { --accent:#00aa55; }
+.admin { --accent:#777; }
+
+.official-links a{
+  display:inline-block;
+  margin:6px 0;
+  padding:8px 12px;
+  background:var(--accent);
+  color:white;
+  text-decoration:none;
+  border-radius:6px;
+}

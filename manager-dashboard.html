@@ -1,0 +1,31 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manager Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="manager">
+<h2>Manager Dashboard</h2>
+<p>Welcome to your dashboard.</p>
+
+<h3>📢 Official Channels</h3>
+<div class="official-links">
+<a href="https://www.youtube.com/@itachiuchiha-y2rc" target="_blank">▶ YouTube 1</a><br>
+<a href="https://www.youtube.com/@REALANIMEUNLOCKED" target="_blank">▶ YouTube 2</a><br>
+<a href="https://www.youtube.com/@ashborngamingop" target="_blank">▶ YouTube 3</a><br><br>
+<a href="https://t.me/AnimePlatformOfficialsiteandapps" target="_blank">📢 Telegram Main</a><br>
+<a href="https://t.me/AnimePlatformSupport" target="_blank">🛠 Telegram Support</a>
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+if(!token) location.href="/login.html";
+const payload = JSON.parse(atob(token.split('.')[1]));
+if(payload.roleLevel < 60){
+  alert("Access denied");
+  location.href="/index.html";
+}
+</script>
+</body>
+</html>
