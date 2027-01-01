@@ -1,20 +1,28 @@
 # Implementation status
 
-## Included in this reset
-- New Kryzowatch project structure and responsive catalogue UI
+## Implemented in repository
+- Responsive catalogue interface and search
+- Lazy poster loading, asynchronous image decoding and batched catalogue rendering
+- Debounced search and cancellation of stale requests
+- Account registration, login, logout and session lookup
+- PBKDF2 password hashing and hashed opaque sessions
+- Per-user watchlist and watch-history API
+- Admin catalogue CRUD, user enable/disable and audit-log endpoints/dashboard
 - Cloudflare Worker API and D1 schema
-- Registration, login, logout and session lookup
-- PBKDF2 password hashing and opaque hashed sessions
-- Watchlist endpoints and admin bootstrap/overview
-- Removed hardcoded privileged credentials and JWT secret
+
+## Memory target
+- 300 MB is an optimisation and test budget, not a guaranteed browser hard limit.
+- Client-side images and catalogue rendering are optimised to reduce peak use.
+- Adaptive video buffering and device-specific playback caps remain dependent on the future licensed player/provider.
+- No measured memory benchmark has been run yet.
 
 ## Still required before production
-- Set the real D1 database ID and apply migrations
-- Configure Cloudflare rate limiting, email verification and password recovery
-- Add admin content-management endpoints and audit-log UI
-- Connect an authorised provider adapter
-- Integrate licensed DRM, certificates and licence policies
-- Build platform-specific clients and test supported OS versions
-- Add automated tests, monitoring, backups, CSP review and security audit
+- Configure D1, secrets and apply migrations
+- Rate limiting, email verification, password recovery and MFA
+- Authorised provider adapter and catalogue ingestion
+- Video playback, subtitles, adaptive streaming and licensed DRM
+- Protected offline downloads and licence renewal
+- Native Android, iOS, Windows and Linux clients
+- Automated tests, memory benchmarks, monitoring, backups, CSP and independent security review
 
-Playback and offline downloads are not claimed as operational until provider and DRM dependencies are configured.
+Only distribute content the operator is authorised to serve. A provider API does not itself grant media rights.
