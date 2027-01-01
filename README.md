@@ -1,10 +1,10 @@
 # Kryzowatch
 
-Kryzowatch is an app-only streaming platform. This repository contains its private API/backend and native client foundation. It does not publish a public website.
+Kryzowatch is an app-only streaming platform. This repository contains its private API/backend and native client. It does not publish a public website.
 
 ## Current development milestone: Android testing only
 
-The first client target is a **private Android test build** for installation and testing on selected devices. This is not a public release, Play Store submission, or production launch. Do not distribute it publicly.
+The first client target is a **private Android test build** for selected devices. This is not a public release, Play Store submission, or production launch. Do not distribute it publicly.
 
 The Windows, iOS and Linux targets are deferred until the Android test milestone is stable.
 
@@ -12,14 +12,13 @@ The Windows, iOS and Linux targets are deferred until the Android test milestone
 
 - `src/`: Cloudflare Worker API
 - `migrations/`: Cloudflare D1 database schema
-- `apps/client/`: Qt 5.15 / C++ / QML native client
-- `apps/client/android/`: Android test-build checklist and configuration notes
+- `apps/client/android/`: native Android application and test instructions
 
 ## Android test build
 
-Use Qt 5.15.2 with the matching Android kit, Android SDK and NDK versions required by that Qt installation. Open `apps/client/CMakeLists.txt` in Qt Creator, select an Android kit, build a debug APK and install it only on test devices. Exact SDK/NDK compatibility depends on the selected Qt 5.15.2 package.
+The Android client uses Java and Gradle, targets Android 8.0 (API 26) and newer, and builds an arm64-v8a debug APK through GitHub Actions. The workflow uploads the APK as a short-lived private test artifact.
 
-The current client is a starter shell. Authentication, catalogue, playback, subtitles, downloads and DRM are not implemented yet. Do not treat this build as a release candidate.
+The current client provides a test interface and an HTTPS API health check only. Authentication, catalogue, playback, subtitles, downloads and DRM are not implemented yet.
 
 ## Backend setup
 

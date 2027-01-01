@@ -1,18 +1,16 @@
-# Kryzowatch native client
+# Kryzowatch Android client
 
-The first milestone is a private Android debug build. The client uses Qt 6.8.3, C++17 and QML. It currently provides the test shell and an HTTPS API health check; it is not the complete streaming application.
+The first milestone is a private native Android debug build. This lightweight Java client targets Android 8.0 (API 26) and newer and provides a simple test interface with an HTTPS API health check.
 
-## Android build
+## Build
 
-Use Qt 6.8.3 for Android (arm64-v8a), a matching Android SDK/NDK, JDK 17, CMake and Ninja. The repository's GitHub Actions workflow installs the toolchain and builds a private debug APK automatically when client files change.
-
-For a local build, open this directory's `CMakeLists.txt` in Qt Creator and select the Qt 6.8.3 Android arm64 kit. Build the `apk` target in Debug configuration. Do not distribute this development APK publicly.
+The repository's GitHub Actions workflow builds the debug APK automatically when Android client files change. It uses JDK 17, Android Gradle Plugin 8.6.1 and Android SDK 35.
 
 ## Current functionality
 
-- Native QML test interface.
+- Native Android test interface.
 - User-configurable HTTPS API base URL, saved locally.
 - Health-check request to `/api/health`.
-- Connection status and basic timeout/error handling.
+- Connection status and network timeout handling.
 
-Login, catalogue browsing, playback, subtitles, downloads and DRM are not yet implemented.
+Login, catalogue browsing, playback, subtitles, downloads and DRM are not yet implemented. Do not distribute the test APK publicly.

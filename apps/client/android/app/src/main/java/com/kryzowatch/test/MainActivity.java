@@ -18,7 +18,8 @@ import android.widget.TextView;
 
 import java.net.URL;
 import java.net.HttpURLConnection;
-import java.nio.charset.StandardCharsets;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -188,9 +189,14 @@ public final class MainActivity extends Activity {
                 connection.setReadTimeout(10000);
                 connection.setRequestProperty("Accept", "application/json");
                 int code = connection.getResponseCode();
-                byte[] bytes = (code >= 200 && code < 400)
-                        ? connection.getInputStream().readAllBytes() : new byte[0];
-                String body = new String(bytes, StandardCharsets.UTF_8);
+                StringBuilder response = new StringBuilder();
+                if (code >= 200 && code < 400) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                String body = response.toString();
                 if (code == 200 && body.contains("\"ok\":true")) {
                     result = "Connected — Kryzowatch API is responding.";
                 } else {
