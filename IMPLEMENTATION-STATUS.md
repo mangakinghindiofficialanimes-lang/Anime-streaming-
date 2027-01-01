@@ -5,6 +5,11 @@
 - Cloudflare Worker API and D1 schema
 - Account registration, login, logout and session lookup
 - PBKDF2 password hashing and hashed opaque sessions
+- Email verification with single-use, hashed 30-minute tokens
+- Password reset with single-use, hashed 20-minute tokens and session revocation
+- D1-backed throttling for registration, login, verification resend and password reset
+- Active-session listing and revoke-other-sessions endpoint
+- Generic password-reset/resend responses to reduce account enumeration
 - Per-user watchlist and watch-history API
 - Admin catalogue CRUD, user enable/disable and audit-log API
 - API-only Worker configuration; no public website assets
@@ -26,8 +31,9 @@ Windows 7, 8, 8.1, 10 and 11, iOS and Linux are deferred until the Android test 
 ## Still required
 
 - Configure D1, secrets and apply migrations
-- Rate limiting, email verification, password recovery and MFA
 - Android app authentication flow and secure API connection
+- TOTP/passkey MFA and MFA-enforced login (not implemented yet)
+- Cloudflare WAF/rate-limiting configuration and automated auth integration tests
 - Catalogue UI and authorised provider adapter
 - Video playback, subtitles, adaptive streaming and licensed DRM
 - Protected offline downloads and licence renewal
