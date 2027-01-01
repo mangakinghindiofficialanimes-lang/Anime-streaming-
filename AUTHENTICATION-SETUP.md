@@ -15,4 +15,4 @@ Endpoints added:
 
 Email/reset tokens are single-use and stored only as SHA-256 hashes. Verification links expire after 30 minutes; reset links after 20 minutes. Responses avoid disclosing whether an account exists.
 
-**Deployment note:** the current registration and login routes still need to be wired to issue verification mail and reject unverified accounts. This change provides the secure token endpoints and schema; it is not yet a complete end-to-end authentication release. Add Cloudflare WAF/rate limiting and complete automated tests before production.
+Registration now creates an unverified account and sends a verification link; login rejects unverified accounts. Login, registration, resend and reset requests have D1-backed throttling. The administrator bootstrap route marks the first administrator as verified. The Android UI still needs to implement these flows, and the backend has not yet been deployed or integration-tested. TOTP/passkeys and MFA enforcement are not implemented in this change. Add Cloudflare WAF/rate limiting and complete automated tests before production.
