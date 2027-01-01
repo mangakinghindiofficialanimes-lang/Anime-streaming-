@@ -8,7 +8,7 @@ on:
       - ".github/workflows/android-debug-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -38,6 +38,16 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Build private debug APK
         run: gradle -p apps/client/android --no-daemon assembleDebug
+      - name: Commit APK to repository
+        run: |
+          mkdir -p test-builds
+          cp apps/client/android/app/build/outputs/apk/debug/app-debug.apk test-builds/Kryzowatch-Android-Test.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test-builds/Kryzowatch-Android-Test.apk
+          git commit -m "Add private Android test APK" || exit 0
+          git push
+
       - name: Upload private test APK
         uses: actions/upload-artifact@v4
         with:
