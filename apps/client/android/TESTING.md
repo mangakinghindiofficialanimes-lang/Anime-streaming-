@@ -2,33 +2,43 @@
 
 ## Scope
 
-This folder documents the first Kryzowatch client milestone: private Android testing only. It is not a public release checklist.
+Private Android testing only. This is not a public release or store submission.
+
+## Build environment
+
+- Qt 5.15.2 with the Android kit installed
+- The SDK, NDK, JDK and Gradle versions compatible with that exact Qt installation
+- Qt Creator and CMake
+- Android test device or emulator
+
+Qt Creator's Android settings can help install and configure SDK tools and create Android kits. Use the versions required by the installed Qt kit rather than mixing arbitrary SDK/NDK versions.
 
 ## Build
 
-1. Install Qt 5.15.2 and its Android development components.
-2. Install the Android SDK and NDK versions supported by the installed Qt kit.
-3. Open `apps/client/CMakeLists.txt` in Qt Creator.
-4. Select the Android kit and a Debug build configuration.
-5. Build the APK.
-6. Install the APK only on an authorised test device or emulator.
+1. Open `apps/client/CMakeLists.txt` in Qt Creator.
+2. Select the installed Qt 5.15.2 Android kit.
+3. Choose Debug.
+4. Build and deploy to an attached test device, or package a debug APK.
+5. Keep the APK private to the test group.
 
-## Test checklist
+## API smoke test
 
-- [ ] App installs on the selected test device.
+1. Deploy the Cloudflare Worker API and configure its D1 database first.
+2. Launch Kryzowatch Test.
+3. Enter the deployed API's HTTPS base address (without `/api/health`).
+4. Tap **Test API connection**.
+5. Confirm the app reports that the API is responding.
+
+The app only tests the unauthenticated health endpoint at this stage. Login, catalogue, playback, subtitles, downloads and DRM are not yet connected.
+
+## Device checklist
+
+- [ ] APK installs on the test device.
 - [ ] App launches without crashing.
-- [ ] Layout is usable on the device's screen size and density.
+- [ ] Layout is usable on the screen.
+- [ ] API health test succeeds on Wi-Fi and mobile data.
+- [ ] App handles offline/network errors.
 - [ ] App can be closed and relaunched.
-- [ ] App handles temporary network loss without crashing.
-- [ ] API connection is added and tested before account/catalogue features are marked complete.
-- [ ] Memory use is measured during idle and real playback tests before claiming the 300 MB target.
+- [ ] Idle and playback memory are measured before claiming the 300 MB target.
 
-## Not in scope yet
-
-- Public distribution or Play Store submission
-- Production signing and release pipeline
-- iOS, Windows or Linux builds
-- Claims of support for every Android version
-- Playback, DRM and offline downloads until their authorised provider integrations exist
-
-Record the Android version, device model, Qt kit, SDK/NDK versions and test results for each device.
+Record device model, Android version, Qt kit, SDK/NDK versions and results. Do not publish or publicly distribute this test build.
