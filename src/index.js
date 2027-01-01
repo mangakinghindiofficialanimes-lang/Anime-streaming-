@@ -1,3 +1,4 @@
+import { advancedAuthRoute } from "./auth-advanced.js";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
 const enc=new TextEncoder();
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
@@ -12,6 +13,7 @@ function sameOrigin(req){const origin=req.headers.get("origin");if(!origin)retur
 async function currentUser(req,env){const token=cookie(req);if(!token)return null;const row=await env.DB.prepare("SELECT u.id,u.email,u.role,u.disabled FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')").bind(await digest(token)).first();return row&&!row.disabled?row:null;}
 async function requireUser(req,env){const user=await currentUser(req,env);return user?{user}:{response:json({error:"Authentication required"},401)};}
 async function route(req,env){
+ const advanced=await advancedAuthRoute(req,env);if(advanced)return advanced;
  const url=new URL(req.url),p=url.pathname,m=req.method;
  if(p.startsWith("/api/")&&m!=="GET"&&!sameOrigin(req))return json({error:"Cross-origin request rejected"},403);
  if(p==="/api/health")return json({ok:true,service:"Kryzowatch API",time:new Date().toISOString()});
