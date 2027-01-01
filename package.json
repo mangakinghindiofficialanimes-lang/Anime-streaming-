@@ -1,15 +1,1 @@
-
-{
-  "name": "anime-platform",
-  "version": "1.0.0",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cors": "^2.8.5",
-    "express": "^4.18.2",
-    "jsonwebtoken": "^9.0.0"
-  }
-}
+{"name":"kryzowatch","version":"0.3.0","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","db:migrate":"wrangler d1 migrations apply DB --local","db:migrate:remote":"wrangler d1 migrations apply DB --remote","check":"node --check src/index.js && node --check public/app.js"},"devDependencies":{"wrangler":"^4.0.0"}}

@@ -1,101 +1,17 @@
-# AnimeStream
+# Kryzowatch
 
-AnimeStream is a professional-grade anime streaming platform focused on delivering a clean, scalable, and user-friendly experience for discovering and watching anime content.
+Responsive streaming-platform foundation using Cloudflare Workers and D1.
 
----
+## Setup
+1. Install Node.js 20+ and run npm install.
+2. Create a Cloudflare D1 database: npx wrangler d1 create kryzowatch.
+3. Set the database ID in wrangler.toml.
+4. Apply schema: npm run db:migrate.
+5. Set secret: npx wrangler secret put ADMIN_BOOTSTRAP_KEY.
+6. Run: npm run dev.
 
-## Overview
+Bootstrap the first administrator once with POST /api/admin/bootstrap and JSON containing key, email and a unique 16+ character password. Rotate/remove the bootstrap secret afterwards.
 
-AnimeStream enables users to browse, search, and stream anime series and movies through an intuitive interface optimized for performance and accessibility across devices.
-
----
-
-## Key Features
-
-- High-quality anime streaming
-- Advanced search and filtering
-- Genre-based content organization
-- Responsive and accessible UI
-- User authentication and session management
-- Watch history and resume playback
-- Dark mode support
-
----
-
-## Technology Stack
-
-Frontend:
-- HTML5, CSS3, JavaScript (ES6+)
-- React / Next.js
-- Tailwind CSS or Bootstrap
-
-Backend:
-- Node.js
-- Express.js
-- RESTful API architecture
-
-Database:
-- MongoDB or Firebase
-
----
-
-## Setup & Installation
-
-1. Clone the repository  
-   git clone https://github.com/your-username/animestream.git
-
-2. Navigate to the project directory  
-   cd animestream
-
-3. Install dependencies  
-   npm install
-
-4. Configure environment variables  
-   Create a `.env` file with the following values:
-
-   PORT=5000  
-   DB_URI=your_database_url  
-   JWT_SECRET=your_secret_key  
-
-5. Start the application  
-   npm start
-
----
-
-## Project Structure
-
-- `/client` – Frontend source code  
-- `/server` – Backend APIs and services  
-- `/config` – Configuration files  
-- `/models` – Database models  
-- `/routes` – API routes  
-
----
-
-## Security
-
-- JWT-based authentication
-- Secure environment variable management
-- Input validation and error handling
-
----
-
-## Disclaimer
-
-AnimeStream is an educational and demonstration project.  
-All anime-related content, images, and trademarks are the property of their respective owners.  
-This platform does not host or distribute copyrighted material.
-
----
-
-## License
-
-This project is licensed under the MIT License.
-
----
-
-## Acknowledgements
-
-- Jikan API
-- AniList API
-- Open-source community
+## Security and media
+Passwords use PBKDF2 via WebCrypto; sessions are opaque and stored as hashes. Configure rate limiting, email verification/recovery, monitoring, backups and a security review before production. Playback and offline downloads require an authorised provider and licensed DRM integration; this project does not claim those services are already configured.
+GitHub provides a source ZIP through Code → Download ZIP.
