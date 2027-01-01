@@ -72,7 +72,7 @@ public:
         QNetworkRequest request(healthUrl);
         request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Kryzowatch-Android-Test/0.1"));
         request.setRawHeader("Accept", "application/json");
-        request.setAttribute(QNetworkRequest::FollowRedirectsAttribute, false);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
 
         setChecking(true);
         setStatus(QStringLiteral("Checking private API…"));
@@ -151,7 +151,7 @@ int main(int argc, char *argv[])
     ApiClient api;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("apiClient"), &api);
-    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    engine.loadFromModule(QStringLiteral("Kryzowatch"), QStringLiteral("Main"));
     if (engine.rootObjects().isEmpty())
         return 1;
 

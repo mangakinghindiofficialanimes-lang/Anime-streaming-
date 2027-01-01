@@ -1,22 +1,18 @@
 # Kryzowatch native client
 
-The first milestone is **Android test builds only**. Do not make a public release or submit to an app store at this stage.
+The first milestone is a private Android debug build. The client uses Qt 6.8.3, C++17 and QML. It currently provides the test shell and an HTTPS API health check; it is not the complete streaming application.
 
-## Android test setup
+## Android build
 
-- Qt 5.15.2 with a matching Android kit
-- Android SDK and NDK versions supported by that exact Qt installation
-- Qt Creator and CMake
-- A physical Android test device or emulator
+Use Qt 6.8.3 for Android (arm64-v8a), a matching Android SDK/NDK, JDK 17, CMake and Ninja. The repository's GitHub Actions workflow installs the toolchain and builds a private debug APK automatically when client files change.
 
-Open this folder's `CMakeLists.txt` in Qt Creator, select the Android kit, build a debug APK, then install it on a test device. Keep signing in debug/test mode; do not prepare production release signing or public distribution.
-
-The exact SDK/NDK versions must be taken from the selected Qt 5.15.2 installation's documentation and kit configuration. Do not mix arbitrary SDK/NDK versions.
+For a local build, open this directory's `CMakeLists.txt` in Qt Creator and select the Qt 6.8.3 Android arm64 kit. Build the `apk` target in Debug configuration. Do not distribute this development APK publicly.
 
 ## Current functionality
 
-The app currently displays a native QML starter screen only. Login, API connection, catalogue, video playback, subtitles, downloads and DRM are not implemented.
+- Native QML test interface.
+- User-configurable HTTPS API base URL, saved locally.
+- Health-check request to `/api/health`.
+- Connection status and basic timeout/error handling.
 
-## Later platforms
-
-Windows 7 / 8 / 8.1 / 10 / 11, iOS and Linux are deferred. They are not part of the current milestone.
+Login, catalogue browsing, playback, subtitles, downloads and DRM are not yet implemented.
