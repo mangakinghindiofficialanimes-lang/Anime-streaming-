@@ -1,16 +1,22 @@
 # Kryzowatch native client
 
-Starter native application built with C++17, Qt 5.15.2, Qt Quick and CMake.
+The first milestone is **Android test builds only**. Do not make a public release or submit to an app store at this stage.
 
-## Target platforms
+## Android test setup
 
-- Windows 7 / 8 / 8.1 / 10 / 11 (build with a compatible Qt 5.15 toolchain; legacy Windows support must be verified per compiler/runtime)
-- Android (use a matching Qt Android kit and SDK/NDK)
-- iOS (use a matching Qt iOS kit and Xcode; build on macOS)
-- Linux (use a matching Qt kit and target distribution baseline)
+- Qt 5.15.2 with a matching Android kit
+- Android SDK and NDK versions supported by that exact Qt installation
+- Qt Creator and CMake
+- A physical Android test device or emulator
 
-## Build
+Open this folder's `CMakeLists.txt` in Qt Creator, select the Android kit, build a debug APK, then install it on a test device. Keep signing in debug/test mode; do not prepare production release signing or public distribution.
 
-Install Qt 5.15.2 with the target platform kit and CMake. Configure this folder with CMake, then build using the selected kit. The exact configure command depends on the host and Qt kit.
+The exact SDK/NDK versions must be taken from the selected Qt 5.15.2 installation's documentation and kit configuration. Do not mix arbitrary SDK/NDK versions.
 
-This is a UI shell only. API integration, login screens, catalogue, player, subtitles, downloads and DRM are not implemented yet. Do not claim OS compatibility until install and runtime tests pass on that OS version.
+## Current functionality
+
+The app currently displays a native QML starter screen only. Login, API connection, catalogue, video playback, subtitles, downloads and DRM are not implemented.
+
+## Later platforms
+
+Windows 7 / 8 / 8.1 / 10 / 11, iOS and Linux are deferred. They are not part of the current milestone.

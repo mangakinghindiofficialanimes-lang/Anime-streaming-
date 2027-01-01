@@ -1,21 +1,25 @@
 # Kryzowatch
 
-Kryzowatch is an **app-only** streaming platform. This repository contains its private API/backend and the beginning of its shared native client. It does not publish a public website.
+Kryzowatch is an app-only streaming platform. This repository contains its private API/backend and native client foundation. It does not publish a public website.
 
-## Platform targets
+## Current development milestone: Android testing only
 
-- Windows 7, 8, 8.1, 10 and 11
-- Android
-- iOS
-- Linux distributions
+The first client target is a **private Android test build** for installation and testing on selected devices. This is not a public release, Play Store submission, or production launch. Do not distribute it publicly.
 
-The shared client foundation is Qt 5.15 / C++ / QML, selected to cover legacy Windows as well as Android, iOS and Linux. Exact minimum OS versions, toolchain combinations, codecs and DRM capabilities must be verified on real devices. A platform is not considered supported until its build and test suite pass.
+The Windows, iOS and Linux targets are deferred until the Android test milestone is stable.
 
 ## Repository layout
 
 - `src/`: Cloudflare Worker API
 - `migrations/`: Cloudflare D1 database schema
-- `apps/client/`: shared Qt native-app shell
+- `apps/client/`: Qt 5.15 / C++ / QML native client
+- `apps/client/android/`: Android test-build checklist and configuration notes
+
+## Android test build
+
+Use Qt 5.15.2 with the matching Android kit, Android SDK and NDK versions required by that Qt installation. Open `apps/client/CMakeLists.txt` in Qt Creator, select an Android kit, build a debug APK and install it only on test devices. Exact SDK/NDK compatibility depends on the selected Qt 5.15.2 package.
+
+The current client is a starter shell. Authentication, catalogue, playback, subtitles, downloads and DRM are not implemented yet. Do not treat this build as a release candidate.
 
 ## Backend setup
 
@@ -28,14 +32,10 @@ The shared client foundation is Qt 5.15 / C++ / QML, selected to cover legacy Wi
 
 Bootstrap the first administrator once with POST `/api/admin/bootstrap` and JSON containing key, email and a unique 16+ character password. Rotate/remove the bootstrap secret afterwards.
 
-## Native client
+## Future platform targets
 
-Open `apps/client/CMakeLists.txt` with a Qt 5.15.2-compatible CMake toolchain. Build separate packages using the relevant Windows, Android, iOS and Linux kits. The checked-in client is a starter shell, not finished store-ready apps.
+Windows 7, 8, 8.1, 10 and 11, iOS and Linux remain future targets. They are not part of this first test milestone and require separate build and compatibility testing.
 
-## Memory target
+## Memory and security
 
-300 MB is a target budget, not a guaranteed hard cap. Native player buffers, OS services and video decoders affect actual memory use. Measure each build and enforce bounded playback buffers when the authorised media provider is integrated.
-
-## Security and media
-
-Passwords use PBKDF2 via WebCrypto; sessions are opaque and stored as hashes. Configure rate limiting, email verification/recovery, monitoring, backups and a security review before production. Playback and offline downloads require an authorised provider and licensed DRM integration. Only distribute content the operator is authorised to serve.
+300 MB is a target budget, not a guaranteed hard cap. Native player buffers, OS services and video decoders affect actual memory use. Measure each test build. Playback and offline downloads require an authorised provider and licensed DRM integration. Only distribute content the operator is authorised to serve.
