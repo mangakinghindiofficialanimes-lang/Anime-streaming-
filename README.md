@@ -10,7 +10,7 @@ The Windows, iOS and Linux targets are deferred until the Android test milestone
 
 ## Repository layout
 
-- `src/`: Cloudflare Worker API
+- `src/`: Cloudflare Worker API, authentication and custom DRM control plane
 - `migrations/`: Cloudflare D1 database schema
 - `apps/client/android/`: native Android application and test instructions
 
@@ -37,4 +37,4 @@ Windows 7, 8, 8.1, 10 and 11, iOS and Linux remain future targets. They are not 
 
 ## Memory and security
 
-300 MB is a target budget, not a guaranteed hard cap. Native player buffers, OS services and video decoders affect actual memory use. Measure each test build. Playback and offline downloads require an authorised provider and licensed DRM integration. Only distribute content the operator is authorised to serve.
+300 MB is a target budget, not a guaranteed hard cap. Native player buffers, OS services and video decoders affect actual memory use. Measure each test build. The initial custom DRM control plane supports per-device P-256 identity, device revocation and short-lived signed playback authorization. It does not yet encrypt or package media, deliver content keys, or implement protected offline playback; see CUSTOM-DRM.md. Only distribute content the operator is authorised to serve. Only distribute content the operator is authorised to serve.
