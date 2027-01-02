@@ -34,9 +34,10 @@ Windows 7, 8, 8.1, 10 and 11, iOS and Linux are deferred until the Android test 
 - Android app authentication flow and secure API connection
 - TOTP/passkey MFA and MFA-enforced login (not implemented yet)
 - Cloudflare WAF/rate-limiting configuration and automated auth integration tests
+- Initial custom DRM device-identity and signed playback-authorization control plane (see CUSTOM-DRM.md)
 - Catalogue UI and authorised provider adapter
 - Video playback, subtitles, adaptive streaming and licensed DRM
-- Protected offline downloads and licence renewal
+- Protected offline downloads and licence renewal (not implemented)
 - Install, crash, network and device compatibility testing
 - Automated tests and measured memory benchmarks
 - Monitoring, backups and independent security review
