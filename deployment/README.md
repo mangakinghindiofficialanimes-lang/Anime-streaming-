@@ -52,6 +52,7 @@ Set the non-secret values in the Cloudflare Worker settings or with Wrangler:
 npx wrangler secret put RESEND_API_KEY
 npx wrangler secret put DRM_MASTER_KEY
 npx wrangler secret put DRM_LICENSE_SIGNING_KEY
+npx wrangler secret put ADMIN_BOOTSTRAP_KEY
 ```
 
 For `MAIL_FROM` and `APP_BASE_URL`, add Worker variables in the Cloudflare dashboard:
@@ -62,7 +63,13 @@ Generate `DRM_MASTER_KEY` and `DRM_LICENSE_SIGNING_KEY` independently. Each must
 
 ## 5. Deploy the Worker
 
-From the repository root:
+From the repository root, you can use the preflight script. It checks the local syntax, Wrangler login, D1 ID, and asks you to confirm that secrets and variables are configured before applying migrations and deploying:
+
+```sh
+bash deployment/deploy.sh
+```
+
+Or run the commands manually:
 
 ```sh
 npm run check
