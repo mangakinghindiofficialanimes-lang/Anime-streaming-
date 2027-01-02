@@ -138,7 +138,7 @@ public final class MainActivity extends Activity {
         apiInput.setPadding(dp(15), dp(13), dp(15), dp(13));
         apiInput.setHint("https://your-kryzowatch-api.workers.dev");
         apiInput.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        apiInput.setText(preferences.getString("api_base", ""));
+        apiInput.setText(preferences.getString("api_base", "https://kryzowatch-api.kryzowatch-stream.workers.dev"));
         apiInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         page.addView(apiInput, new LinearLayout.LayoutParams(-1, -2));
 
@@ -287,6 +287,8 @@ public final class MainActivity extends Activity {
 
     private void checkApi() {
         final String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
+        if (base.isEmpty() && apiInput != null) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        if (base.isEmpty()) throw new Exception("Set and test the API address first.");
         try {
             URL parsed = new URL(base);
             if (!"https".equalsIgnoreCase(parsed.getProtocol()) || parsed.getHost().isEmpty()) {
