@@ -286,9 +286,13 @@ public final class MainActivity extends Activity {
     }
 
     private void checkApi() {
-        final String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
-        if (base.isEmpty() && apiInput != null) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
-        if (base.isEmpty()) throw new Exception("Set and test the API address first.");
+        String savedBase = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
+        final String base = savedBase.isEmpty() && apiInput != null
+                ? apiInput.getText().toString().trim().replaceAll("/+$", "") : savedBase;
+        if (base.isEmpty()) {
+            status.setText("Set the API address first.");
+            return;
+        }
         try {
             URL parsed = new URL(base);
             if (!"https".equalsIgnoreCase(parsed.getProtocol()) || parsed.getHost().isEmpty()) {
@@ -347,7 +351,9 @@ public final class MainActivity extends Activity {
 
 
     private JSONObject apiPost(String path, JSONObject payload) throws Exception {
-        String base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
+        if (base.isEmpty()) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        if (base.isEmpty()) throw new IllegalStateException("Set and test the API address first.");
         URL url = new URL(base + path);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         try {
