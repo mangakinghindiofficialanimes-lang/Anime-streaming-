@@ -43,6 +43,8 @@ public final class MainActivity extends Activity {
     private Button signInButton;
     private TextView authStatus;
     private Button enrollButton;
+    private EditText contentIdInput;
+    private Button licenseButton;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -245,6 +247,36 @@ public final class MainActivity extends Activity {
         page.addView(enrollButton, enrollParams);
         enrollButton.setOnClickListener(v -> enrollDevice());
 
+        TextView licenseSection = label("PROTECTED CONTENT LICENCE TEST", 11, LIME, true);
+        LinearLayout.LayoutParams licenseSectionParams = new LinearLayout.LayoutParams(-1, -2);
+        licenseSectionParams.topMargin = dp(26);
+        page.addView(licenseSection, licenseSectionParams);
+        TextView licenseHelp = label("Enter a published catalogue content ID to test device-bound licence issuance. This test does not play or decrypt video.", 13, MUTED, false);
+        licenseHelp.setPadding(0, dp(9), 0, dp(14));
+        page.addView(licenseHelp);
+
+        contentIdInput = new EditText(this);
+        contentIdInput.setSingleLine(true);
+        contentIdInput.setTextColor(WHITE);
+        contentIdInput.setHintTextColor(Color.rgb(114, 121, 141));
+        contentIdInput.setTextSize(14);
+        contentIdInput.setPadding(dp(15), dp(13), dp(15), dp(13));
+        contentIdInput.setHint("Published catalogue content ID");
+        contentIdInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        contentIdInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        page.addView(contentIdInput, new LinearLayout.LayoutParams(-1, -2));
+
+        licenseButton = new Button(this);
+        licenseButton.setText("REQUEST TEST LICENCE");
+        licenseButton.setTextColor(Color.rgb(17, 23, 11));
+        licenseButton.setTextSize(13);
+        licenseButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        licenseButton.setAllCaps(false);
+        licenseButton.setBackground(rounded(LIME, 0));
+        LinearLayout.LayoutParams licenseButtonParams = new LinearLayout.LayoutParams(-1, dp(52));
+        licenseButtonParams.topMargin = dp(12);
+        page.addView(licenseButton, licenseButtonParams);
+        licenseButton.setOnClickListener(v -> requestTestLicense());
 
         TextView footer = label("TEST BUILD  •  NO PUBLIC DISTRIBUTION", 10, MUTED, true);
         footer.setGravity(Gravity.CENTER);
@@ -427,6 +459,59 @@ public final class MainActivity extends Activity {
                 drmKeyStatus.setText(finalMessage);
                 enrollButton.setEnabled(true);
                 enrollButton.setText("ENROL THIS DEVICE");
+            });
+        });
+    }
+
+    private void requestTestLicense() {
+        final String deviceId = preferences.getString("drm_device_id", "");
+        final String contentId = contentIdInput.getText().toString().trim();
+        if (preferences.getString("session_cookie", "").isEmpty()) {
+            drmKeyStatus.setText("Sign in before requesting a licence.");
+            return;
+        }
+        if (deviceId.isEmpty()) {
+            drmKeyStatus.setText("Enrol this device before requesting a licence.");
+            return;
+        }
+        if (contentId.isEmpty() || contentId.length() > 100) {
+            drmKeyStatus.setText("Enter a valid published catalogue content ID.");
+            return;
+        }
+        licenseButton.setEnabled(false);
+        licenseButton.setText("REQUESTING...");
+        drmKeyStatus.setText("Requesting a one-time playback challenge...");
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject challenge = apiPost("/api/drm/license/challenge",
+                        new JSONObject().put("deviceId", deviceId).put("contentId", contentId));
+                if (challenge.optInt("_httpCode", 500) != 200) {
+                    throw new IllegalStateException(challenge.optString("error", "Licence challenge failed"));
+                }
+                String signature = DeviceKeyStore.sign(this, challenge.getString("signingMessage"));
+                JSONObject response = apiPost("/api/drm/license",
+                        new JSONObject().put("challengeId", challenge.getString("challengeId"))
+                                .put("deviceId", deviceId).put("signature", signature));
+                if (response.optInt("_httpCode", 500) != 200 || !response.optBoolean("success")) {
+                    throw new IllegalStateException(response.optString("error", "Licence request failed"));
+                }
+                JSONObject payload = response.optJSONObject("licensePayload");
+                if (payload == null || !payload.has("contentKey")) {
+                    throw new IllegalStateException("Server returned an incomplete licence.");
+                }
+                // Keep the key only in this short-lived response object; never persist it or display it.
+                message = "Test licence issued successfully.\nKey ID: " + response.optString("keyId")
+                        + "\nExpires: " + payload.optLong("expiresAt")
+                        + "\nNo video was played. Protected HLS packaging and player integration are still required.";
+            } catch (Exception e) {
+                message = e.getMessage() == null ? "Licence request failed." : e.getMessage();
+            }
+            final String result = message;
+            runOnUiThread(() -> {
+                drmKeyStatus.setText(result);
+                licenseButton.setEnabled(true);
+                licenseButton.setText("REQUEST TEST LICENCE");
             });
         });
     }
