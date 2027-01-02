@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
     private TextView authStatus;
     private TextView dashboardStatus;
     private LinearLayout dashboardPanel;
+    private LinearLayout securityPanel;
     private Button enrollButton;
     private EditText contentIdInput;
     private Button licenseButton;
@@ -355,14 +356,21 @@ public final class MainActivity extends Activity {
         dashboardStatus.setPadding(0, dp(10), 0, 0);
         dashboardPanel.addView(dashboardStatus);
 
+        securityPanel = new LinearLayout(this);
+        securityPanel.setOrientation(LinearLayout.VERTICAL);
+        securityPanel.setVisibility(View.GONE);
+        LinearLayout.LayoutParams securityPanelParams = new LinearLayout.LayoutParams(-1, -2);
+        securityPanelParams.topMargin = dp(18);
+        page.addView(securityPanel, securityPanelParams);
+
         TextView drmSection = label("DEVICE SECURITY", 11, LIME, true);
         LinearLayout.LayoutParams drmSectionParams = new LinearLayout.LayoutParams(-1, -2);
         drmSectionParams.topMargin = dp(26);
-        page.addView(drmSection, drmSectionParams);
+        securityPanel.addView(drmSection, drmSectionParams);
 
         TextView drmHelp = label("Create this phone's unique P-256 DRM identity. Its private key stays inside Android Keystore.", 13, MUTED, false);
         drmHelp.setPadding(0, dp(9), 0, dp(14));
-        page.addView(drmHelp);
+        securityPanel.addView(drmHelp);
 
         drmKeyButton = new Button(this);
         drmKeyButton.setText("CREATE / CHECK DEVICE KEY");
@@ -371,13 +379,13 @@ public final class MainActivity extends Activity {
         drmKeyButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         drmKeyButton.setAllCaps(false);
         drmKeyButton.setBackground(rounded(LIME, 0));
-        page.addView(drmKeyButton, new LinearLayout.LayoutParams(-1, dp(52)));
+        securityPanel.addView(drmKeyButton, new LinearLayout.LayoutParams(-1, dp(52)));
         drmKeyStatus = label("No device key checked yet.", 13, WHITE, false);
         drmKeyStatus.setPadding(dp(15), dp(16), dp(15), dp(16));
         drmKeyStatus.setBackground(rounded(PANEL, Color.rgb(37, 42, 58)));
         LinearLayout.LayoutParams drmStatusParams = new LinearLayout.LayoutParams(-1, -2);
         drmStatusParams.topMargin = dp(12);
-        page.addView(drmKeyStatus, drmStatusParams);
+        securityPanel.addView(drmKeyStatus, drmStatusParams);
         drmKeyButton.setOnClickListener(v -> createOrCheckDeviceKey());
 
         enrollButton = new Button(this);
@@ -389,16 +397,16 @@ public final class MainActivity extends Activity {
         enrollButton.setBackground(rounded(LIME, 0));
         LinearLayout.LayoutParams enrollParams = new LinearLayout.LayoutParams(-1, dp(52));
         enrollParams.topMargin = dp(12);
-        page.addView(enrollButton, enrollParams);
+        securityPanel.addView(enrollButton, enrollParams);
         enrollButton.setOnClickListener(v -> enrollDevice());
 
         TextView licenseSection = label("PROTECTED CONTENT LICENCE TEST", 11, LIME, true);
         LinearLayout.LayoutParams licenseSectionParams = new LinearLayout.LayoutParams(-1, -2);
         licenseSectionParams.topMargin = dp(26);
-        page.addView(licenseSection, licenseSectionParams);
+        securityPanel.addView(licenseSection, licenseSectionParams);
         TextView licenseHelp = label("Enter a published catalogue content ID to test device-bound licence issuance. This test does not play or decrypt video.", 13, MUTED, false);
         licenseHelp.setPadding(0, dp(9), 0, dp(14));
-        page.addView(licenseHelp);
+        securityPanel.addView(licenseHelp);
 
         contentIdInput = new EditText(this);
         contentIdInput.setSingleLine(true);
@@ -409,7 +417,7 @@ public final class MainActivity extends Activity {
         contentIdInput.setHint("Published catalogue content ID");
         contentIdInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         contentIdInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
-        page.addView(contentIdInput, new LinearLayout.LayoutParams(-1, -2));
+        securityPanel.addView(contentIdInput, new LinearLayout.LayoutParams(-1, -2));
 
         licenseButton = new Button(this);
         licenseButton.setText("REQUEST TEST LICENCE");
@@ -420,7 +428,7 @@ public final class MainActivity extends Activity {
         licenseButton.setBackground(rounded(LIME, 0));
         LinearLayout.LayoutParams licenseButtonParams = new LinearLayout.LayoutParams(-1, dp(52));
         licenseButtonParams.topMargin = dp(12);
-        page.addView(licenseButton, licenseButtonParams);
+        securityPanel.addView(licenseButton, licenseButtonParams);
         licenseButton.setOnClickListener(v -> requestTestLicense());
 
         TextView footer = label("TEST BUILD  •  NO PUBLIC DISTRIBUTION", 10, MUTED, true);
@@ -700,6 +708,7 @@ public final class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         dashboardStatus.setText(accountSummary);
                         dashboardPanel.setVisibility(View.VISIBLE);
+                        securityPanel.setVisibility(View.VISIBLE);
                     });
                     message = "Sign-in complete. Account, catalogue and watchlist loading started automatically.";
                 } else if ("EMAIL_NOT_VERIFIED".equals(result.optString("code"))) {
