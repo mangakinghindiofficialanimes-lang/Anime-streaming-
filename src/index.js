@@ -1,4 +1,5 @@
 import { advancedAuthRoute } from "./auth-advanced.js";
+import { drmRoute } from "./drm.js";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
 const enc=new TextEncoder();
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
@@ -16,6 +17,7 @@ async function route(req,env){
  const url=new URL(req.url),p=url.pathname,m=req.method;
  if(p.startsWith("/api/")&&m!=="GET"&&!sameOrigin(req))return json({error:"Cross-origin request rejected"},403);
  const advanced=await advancedAuthRoute(req,env);if(advanced)return advanced;
+ const drm=await drmRoute(req,env);if(drm)return drm;
  if(p==="/api/health")return json({ok:true,service:"Kryzowatch API",time:new Date().toISOString()});
  if(p==="/api/auth/register"&&m==="POST"){const b=await req.json().catch(()=>({})),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>128)return json({error:"Valid email and password of 12–128 characters required"},400);const salt=hex(random(16)),hash=await passwordHash(password,salt);try{await env.DB.prepare("INSERT INTO users(id,email,password_hash,password_salt) VALUES(?,?,?,?)").bind(crypto.randomUUID(),email,hash,salt).run();}catch{return json({error:"Account could not be created; email may already be registered"},409);}return json({success:true},201);}
  if(p==="/api/auth/login"&&m==="POST"){const b=await req.json().catch(()=>({})),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");const u=await env.DB.prepare("SELECT id,email,password_hash,password_salt,role,disabled FROM users WHERE email=?").bind(email).first();if(!u||u.disabled||await passwordHash(password,u.password_salt)!==u.password_hash)return json({error:"Invalid email or password"},401);const token=b64(random(32)),expires=new Date(Date.now()+604800000).toISOString().replace("T"," ").slice(0,19);await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").bind(await digest(token),u.id,expires).run();return json({success:true,user:{id:u.id,email:u.email,role:u.role}},200,{"set-cookie":cookieHeader(token,604800)});}
