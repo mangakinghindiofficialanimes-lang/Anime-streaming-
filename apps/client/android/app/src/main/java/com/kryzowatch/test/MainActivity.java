@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private EditText passwordInput;
     private Button signInButton;
     private TextView authStatus;
+    private TextView dashboardStatus;
+    private LinearLayout dashboardPanel;
     private Button enrollButton;
     private EditText contentIdInput;
     private Button licenseButton;
@@ -209,6 +211,19 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams authStatusParams = new LinearLayout.LayoutParams(-1, -2);
         authStatusParams.topMargin = dp(10);
         page.addView(authStatus, authStatusParams);
+
+        dashboardPanel = new LinearLayout(this);
+        dashboardPanel.setOrientation(LinearLayout.VERTICAL);
+        dashboardPanel.setPadding(dp(16), dp(16), dp(16), dp(16));
+        dashboardPanel.setBackground(rounded(PANEL, Color.rgb(37, 42, 58)));
+        dashboardPanel.setVisibility(View.GONE);
+        LinearLayout.LayoutParams dashboardParams = new LinearLayout.LayoutParams(-1, -2);
+        dashboardParams.topMargin = dp(14);
+        page.addView(dashboardPanel, dashboardParams);
+        dashboardPanel.addView(label("YOUR KRYZOWATCH", 12, LIME, true));
+        dashboardStatus = label("Loading your account…", 13, WHITE, false);
+        dashboardStatus.setPadding(0, dp(10), 0, 0);
+        dashboardPanel.addView(dashboardStatus);
 
         TextView drmSection = label("DEVICE SECURITY", 11, LIME, true);
         LinearLayout.LayoutParams drmSectionParams = new LinearLayout.LayoutParams(-1, -2);
@@ -386,6 +401,86 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private JSONObject apiGet(String path) throws Exception {
+        String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
+        if (base.isEmpty()) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        if (base.isEmpty()) throw new IllegalStateException("Set the API address first.");
+        HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
+        try {
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(12000);
+            connection.setRequestProperty("Accept", "application/json");
+            String session = preferences.getString("session_cookie", "");
+            if (!session.isEmpty()) connection.setRequestProperty("Cookie", "kw_session=" + session);
+            int code = connection.getResponseCode();
+            java.io.InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            StringBuilder response = new StringBuilder();
+            if (stream != null) {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) response.append(line);
+                }
+            }
+            JSONObject result = new JSONObject(response.length() == 0 ? "{}" : response.toString());
+            result.put("_httpCode", code);
+            return result;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private String loadAccountAfterLogin() {
+        try {
+            JSONObject me = apiGet("/api/auth/me");
+            if (me.optInt("_httpCode", 500) != 200 || me.isNull("user")) {
+                throw new IllegalStateException("Session could not be verified.");
+            }
+            JSONObject user = me.getJSONObject("user");
+            JSONObject catalogue = apiGet("/api/catalogue");
+            JSONObject watchlist = apiGet("/api/me/watchlist");
+            if (catalogue.optInt("_httpCode", 500) != 200 || watchlist.optInt("_httpCode", 500) != 200) {
+                throw new IllegalStateException("Account loaded, but catalogue or watchlist could not be fetched.");
+            }
+            int titles = catalogue.optJSONArray("items") == null ? 0 : catalogue.getJSONArray("items").length();
+            int saved = watchlist.optJSONArray("items") == null ? 0 : watchlist.getJSONArray("items").length();
+            String deviceMessage;
+            try {
+                String existing = preferences.getString("drm_device_id", "");
+                if (existing.isEmpty()) {
+                    JSONObject jwk = DeviceKeyStore.getOrCreatePublicJwk(this);
+                    JSONObject challenge = apiPost("/api/drm/devices/enroll/challenge",
+                            new JSONObject().put("publicJwk", jwk)
+                                    .put("label", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL));
+                    if (challenge.optInt("_httpCode", 500) != 200) {
+                        throw new IllegalStateException(challenge.optString("error", "Device challenge failed"));
+                    }
+                    String signature = DeviceKeyStore.sign(this, challenge.getString("signingMessage"));
+                    JSONObject complete = apiPost("/api/drm/devices/enroll/complete",
+                            new JSONObject().put("challengeId", challenge.getString("challengeId"))
+                                    .put("signature", signature));
+                    if (complete.optInt("_httpCode", 500) != 201 || !complete.optBoolean("success")) {
+                        throw new IllegalStateException(complete.optString("error", "Device enrolment failed"));
+                    }
+                    existing = complete.getString("deviceId");
+                    preferences.edit().putString("drm_device_id", existing).apply();
+                }
+                deviceMessage = "Device security: enrolled";
+            } catch (Exception deviceError) {
+                deviceMessage = "Device security: " + (deviceError.getMessage() == null ? "setup pending" : deviceError.getMessage());
+            }
+            return "Signed in as " + user.optString("email") + "\n"
+                    + "Account: " + user.optString("role", "user") + "\n"
+                    + "Catalogue loaded: " + titles + " titles\n"
+                    + "Watchlist loaded: " + saved + " saved titles\n"
+                    + deviceMessage + "\n\n"
+                    + "Your account data is loaded automatically after sign-in. Video playback is not available in this test build yet.";
+        } catch (Exception e) {
+            return "Signed in, but automatic loading needs attention: "
+                    + (e.getMessage() == null ? "Please retry." : e.getMessage());
+        }
+    }
+
     private void signIn() {
         if (apiInput.getText().toString().trim().isEmpty()) {
             authStatus.setText("Set and test the API address first.");
@@ -412,7 +507,12 @@ public final class MainActivity extends Activity {
                     if (start < 0) throw new IllegalStateException("Session cookie missing");
                     String token = cookie.substring(start + marker.length(), end < 0 ? cookie.length() : end);
                     preferences.edit().putString("session_cookie", token).putString("auth_status", "Signed in.").apply();
-                    message = "Signed in. This phone can now be enrolled.";
+                    final String accountSummary = loadAccountAfterLogin();
+                    runOnUiThread(() -> {
+                        dashboardStatus.setText(accountSummary);
+                        dashboardPanel.setVisibility(View.VISIBLE);
+                    });
+                    message = "Sign-in complete. Account, catalogue and watchlist loading started automatically.";
                 } else if ("EMAIL_NOT_VERIFIED".equals(result.optString("code"))) {
                     message = "Verify your email address before signing in.";
                 } else {
