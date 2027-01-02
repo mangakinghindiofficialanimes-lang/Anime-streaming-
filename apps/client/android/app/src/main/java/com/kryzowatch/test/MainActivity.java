@@ -22,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static final int BG = Color.rgb(9, 11, 18);
@@ -37,6 +38,11 @@ public final class MainActivity extends Activity {
     private Button drmKeyButton;
     private TextView drmKeyStatus;
     private SharedPreferences preferences;
+    private EditText emailInput;
+    private EditText passwordInput;
+    private Button signInButton;
+    private TextView authStatus;
+    private Button enrollButton;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -152,6 +158,56 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = dp(16);
         page.addView(status, statusParams);
+        TextView authSection = label("ACCOUNT SIGN-IN", 11, LIME, true);
+        LinearLayout.LayoutParams authSectionParams = new LinearLayout.LayoutParams(-1, -2);
+        authSectionParams.topMargin = dp(26);
+        page.addView(authSection, authSectionParams);
+
+        emailInput = new EditText(this);
+        emailInput.setSingleLine(true);
+        emailInput.setTextColor(WHITE);
+        emailInput.setHintTextColor(Color.rgb(114, 121, 141));
+        emailInput.setTextSize(14);
+        emailInput.setPadding(dp(15), dp(13), dp(15), dp(13));
+        emailInput.setHint("Verified account email");
+        emailInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        emailInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams emailParams = new LinearLayout.LayoutParams(-1, -2);
+        emailParams.topMargin = dp(12);
+        page.addView(emailInput, emailParams);
+
+        passwordInput = new EditText(this);
+        passwordInput.setSingleLine(true);
+        passwordInput.setTextColor(WHITE);
+        passwordInput.setHintTextColor(Color.rgb(114, 121, 141));
+        passwordInput.setTextSize(14);
+        passwordInput.setPadding(dp(15), dp(13), dp(15), dp(13));
+        passwordInput.setHint("Password");
+        passwordInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passwordInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams passwordParams = new LinearLayout.LayoutParams(-1, -2);
+        passwordParams.topMargin = dp(10);
+        page.addView(passwordInput, passwordParams);
+
+        signInButton = new Button(this);
+        signInButton.setText("SIGN IN");
+        signInButton.setTextColor(Color.rgb(17, 23, 11));
+        signInButton.setTextSize(13);
+        signInButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        signInButton.setAllCaps(false);
+        signInButton.setBackground(rounded(LIME, 0));
+        LinearLayout.LayoutParams signInParams = new LinearLayout.LayoutParams(-1, dp(50));
+        signInParams.topMargin = dp(12);
+        page.addView(signInButton, signInParams);
+        signInButton.setOnClickListener(v -> signIn());
+
+        authStatus = label(preferences.getString("auth_status", "Sign in with a verified account to enrol this device."), 13, WHITE, false);
+        authStatus.setPadding(dp(15), dp(14), dp(15), dp(14));
+        authStatus.setBackground(rounded(PANEL, Color.rgb(37, 42, 58)));
+        LinearLayout.LayoutParams authStatusParams = new LinearLayout.LayoutParams(-1, -2);
+        authStatusParams.topMargin = dp(10);
+        page.addView(authStatus, authStatusParams);
+
         TextView drmSection = label("DEVICE SECURITY", 11, LIME, true);
         LinearLayout.LayoutParams drmSectionParams = new LinearLayout.LayoutParams(-1, -2);
         drmSectionParams.topMargin = dp(26);
@@ -176,6 +232,18 @@ public final class MainActivity extends Activity {
         drmStatusParams.topMargin = dp(12);
         page.addView(drmKeyStatus, drmStatusParams);
         drmKeyButton.setOnClickListener(v -> createOrCheckDeviceKey());
+
+        enrollButton = new Button(this);
+        enrollButton.setText("ENROL THIS DEVICE");
+        enrollButton.setTextColor(Color.rgb(17, 23, 11));
+        enrollButton.setTextSize(13);
+        enrollButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        enrollButton.setAllCaps(false);
+        enrollButton.setBackground(rounded(LIME, 0));
+        LinearLayout.LayoutParams enrollParams = new LinearLayout.LayoutParams(-1, dp(52));
+        enrollParams.topMargin = dp(12);
+        page.addView(enrollButton, enrollParams);
+        enrollButton.setOnClickListener(v -> enrollDevice());
 
 
         TextView footer = label("TEST BUILD  •  NO PUBLIC DISTRIBUTION", 10, MUTED, true);
@@ -239,6 +307,124 @@ public final class MainActivity extends Activity {
                 status.setText(message);
                 testButton.setEnabled(true);
                 testButton.setText("TEST API CONNECTION");
+            });
+        });
+    }
+
+
+    private JSONObject apiPost(String path, JSONObject payload) throws Exception {
+        String base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        URL url = new URL(base + path);
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        try {
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(12000);
+            connection.setReadTimeout(12000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setRequestProperty("Accept", "application/json");
+            String session = preferences.getString("session_cookie", "");
+            if (!session.isEmpty()) connection.setRequestProperty("Cookie", "kw_session=" + session);
+            byte[] bytes = payload.toString().getBytes("UTF-8");
+            connection.getOutputStream().write(bytes);
+            int code = connection.getResponseCode();
+            java.io.InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            StringBuilder response = new StringBuilder();
+            if (stream != null) {
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) response.append(line);
+                }
+            }
+            JSONObject result = new JSONObject(response.length() == 0 ? "{}" : response.toString());
+            result.put("_httpCode", code);
+            String setCookie = connection.getHeaderField("Set-Cookie");
+            if (setCookie != null) result.put("_setCookie", setCookie);
+            return result;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private void signIn() {
+        if (apiInput.getText().toString().trim().isEmpty()) {
+            authStatus.setText("Set and test the API address first.");
+            return;
+        }
+        signInButton.setEnabled(false);
+        signInButton.setText("SIGNING IN...");
+        authStatus.setText("Checking account...");
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject body = new JSONObject()
+                        .put("email", emailInput.getText().toString().trim())
+                        .put("password", passwordInput.getText().toString());
+                JSONObject result = apiPost("/api/auth/login", body);
+                int code = result.optInt("_httpCode", 500);
+                if (code == 200 && result.optBoolean("success")) {
+                    String cookie = result.optString("_setCookie", "");
+                    String marker = "kw_session=";
+                    int start = cookie.indexOf(marker);
+                    int end = start < 0 ? -1 : cookie.indexOf(';', start);
+                    if (start < 0) throw new IllegalStateException("Session cookie missing");
+                    String token = cookie.substring(start + marker.length(), end < 0 ? cookie.length() : end);
+                    preferences.edit().putString("session_cookie", token).putString("auth_status", "Signed in.").apply();
+                    message = "Signed in. This phone can now be enrolled.";
+                } else if ("EMAIL_NOT_VERIFIED".equals(result.optString("code"))) {
+                    message = "Verify your email address before signing in.";
+                } else {
+                    message = result.optString("error", "Sign-in failed.");
+                }
+            } catch (Exception e) {
+                message = "Sign-in could not complete. Check the API address and connection.";
+            }
+            final String finalMessage = message;
+            runOnUiThread(() -> {
+                authStatus.setText(finalMessage);
+                signInButton.setEnabled(true);
+                signInButton.setText("SIGN IN");
+            });
+        });
+    }
+
+    private void enrollDevice() {
+        if (preferences.getString("session_cookie", "").isEmpty()) {
+            authStatus.setText("Sign in with your verified account first.");
+            return;
+        }
+        enrollButton.setEnabled(false);
+        enrollButton.setText("ENROLLING...");
+        drmKeyStatus.setText("Requesting a one-time enrolment challenge...");
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject jwk = DeviceKeyStore.getOrCreatePublicJwk(this);
+                JSONObject challengeRequest = new JSONObject()
+                        .put("publicJwk", jwk)
+                        .put("label", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                JSONObject challenge = apiPost("/api/drm/devices/enroll/challenge", challengeRequest);
+                if (challenge.optInt("_httpCode", 500) != 200) {
+                    throw new IllegalStateException(challenge.optString("error", "Challenge request failed"));
+                }
+                String challengeId = challenge.getString("challengeId");
+                String signature = DeviceKeyStore.sign(this, challenge.getString("signingMessage"));
+                JSONObject complete = apiPost("/api/drm/devices/enroll/complete",
+                        new JSONObject().put("challengeId", challengeId).put("signature", signature));
+                if (complete.optInt("_httpCode", 500) != 201 || !complete.optBoolean("success")) {
+                    throw new IllegalStateException(complete.optString("error", "Device enrolment failed"));
+                }
+                String deviceId = complete.getString("deviceId");
+                preferences.edit().putString("drm_device_id", deviceId).apply();
+                message = "Device enrolled. ID: " + deviceId;
+            } catch (Exception e) {
+                message = e.getMessage() == null ? "Device enrolment failed." : e.getMessage();
+            }
+            final String finalMessage = message;
+            runOnUiThread(() -> {
+                drmKeyStatus.setText(finalMessage);
+                enrollButton.setEnabled(true);
+                enrollButton.setText("ENROL THIS DEVICE");
             });
         });
     }
