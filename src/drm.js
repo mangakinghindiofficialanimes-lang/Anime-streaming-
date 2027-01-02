@@ -83,7 +83,7 @@ async function openContentKey(env, row) {
 }
 export async function drmRoute(req, env) {
   const url = new URL(req.url), path = url.pathname, method = req.method;
-  if (!path.startsWith("/api/drm/")) return null;
+  if (!path.startsWith("/api/drm/") && !path.startsWith("/api/admin/drm/")) return null;
   const user = await signedInUser(req, env);
   if (!user) return json({ error: "Verified account authentication required" }, 401);
 
@@ -142,7 +142,7 @@ export async function drmRoute(req, env) {
     return json({ success: true, deviceId: revokeMatch[1], status: "revoked" });
   }
 
-  const keyAdminMatch = path.match(/^\\/api\\/admin\\/drm\\/keys\\/([A-Za-z0-9_-]{1,100})$/);
+  const keyAdminMatch = path.match(/^\/api\/admin\/drm\/keys\/([A-Za-z0-9_-]{1,100})$/);
   if (keyAdminMatch && method === "POST") {
     if (user.role !== "admin") return json({ error: "Administrator access required" }, 403);
     const contentId = keyAdminMatch[1];
