@@ -44,6 +44,8 @@ public final class MainActivity extends Activity {
     private EditText passwordInput;
     private Button signInButton;
     private Button registerButton;
+    private Button forgotPasswordButton;
+    private Button resendVerificationButton;
     private TextView authStatus;
     private TextView dashboardStatus;
     private LinearLayout dashboardPanel;
@@ -59,6 +61,33 @@ public final class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(0);
         preferences = getSharedPreferences("kryzowatch_test", MODE_PRIVATE);
         buildScreen();
+        handleVerificationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleVerificationIntent(intent);
+    }
+
+    private void handleVerificationIntent(android.content.Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        String token = intent.getData().getQueryParameter("token");
+        if (token == null || token.length() != 64) return;
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject result = apiPost("/api/auth/verify-email", new JSONObject().put("token", token));
+                message = result.optInt("_httpCode", 500) == 200 && result.optBoolean("emailVerified")
+                        ? "Email verified successfully. You can now sign in."
+                        : result.optString("error", "Verification link is invalid or expired.");
+            } catch (Exception e) {
+                message = "Could not verify email. Open the app while connected and try again.";
+            }
+            final String finalMessage = message;
+            runOnUiThread(() -> authStatus.setText(finalMessage));
+        });
     }
 
     private GradientDrawable rounded(int color, int stroke) {
@@ -224,6 +253,32 @@ public final class MainActivity extends Activity {
         registerParams.topMargin = dp(8);
         page.addView(registerButton, registerParams);
         registerButton.setOnClickListener(v -> registerAccount());
+
+        TextView passwordHint = label("Use 12–128 characters. New accounts must verify their email before sign-in.", 12, MUTED, false);
+        passwordHint.setPadding(dp(3), dp(8), dp(3), dp(4));
+        page.addView(passwordHint);
+
+        forgotPasswordButton = new Button(this);
+        forgotPasswordButton.setText("FORGOT PASSWORD");
+        forgotPasswordButton.setTextAllCaps(false);
+        forgotPasswordButton.setTextColor(WHITE);
+        forgotPasswordButton.setTextSize(12);
+        forgotPasswordButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams forgotParams = new LinearLayout.LayoutParams(-1, dp(44));
+        forgotParams.topMargin = dp(8);
+        page.addView(forgotPasswordButton, forgotParams);
+        forgotPasswordButton.setOnClickListener(v -> requestPasswordReset());
+
+        resendVerificationButton = new Button(this);
+        resendVerificationButton.setText("RESEND VERIFICATION EMAIL");
+        resendVerificationButton.setAllCaps(false);
+        resendVerificationButton.setTextColor(WHITE);
+        resendVerificationButton.setTextSize(12);
+        resendVerificationButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams resendParams = new LinearLayout.LayoutParams(-1, dp(44));
+        resendParams.topMargin = dp(7);
+        page.addView(resendVerificationButton, resendParams);
+        resendVerificationButton.setOnClickListener(v -> resendVerification());
 
         authStatus = label(preferences.getString("auth_status", "Sign in with a verified account to enrol this device."), 13, WHITE, false);
         authStatus.setPadding(dp(15), dp(14), dp(15), dp(14));
@@ -493,6 +548,40 @@ public final class MainActivity extends Activity {
             return "Signed in, but automatic loading needs attention: "
                     + (e.getMessage() == null ? "Please retry." : e.getMessage());
         }
+    }
+
+    private void requestPasswordReset() {
+        final String email = emailInput.getText().toString().trim();
+        if (email.isEmpty()) { authStatus.setText("Enter your account email first."); return; }
+        forgotPasswordButton.setEnabled(false);
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject result = apiPost("/api/auth/forgot-password", new JSONObject().put("email", email));
+                message = result.optInt("_httpCode", 500) == 200
+                        ? "If the account exists, password reset instructions will be sent to " + email + "."
+                        : result.optString("error", "Could not request password reset.");
+            } catch (Exception e) { message = "Password reset request failed. Check your connection."; }
+            final String finalMessage = message;
+            runOnUiThread(() -> { authStatus.setText(finalMessage); forgotPasswordButton.setEnabled(true); });
+        });
+    }
+
+    private void resendVerification() {
+        final String email = emailInput.getText().toString().trim();
+        if (email.isEmpty()) { authStatus.setText("Enter your account email first."); return; }
+        resendVerificationButton.setEnabled(false);
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject result = apiPost("/api/auth/resend-verification", new JSONObject().put("email", email));
+                message = result.optInt("_httpCode", 500) == 200
+                        ? "If this account needs verification, a new email will be sent to " + email + "."
+                        : result.optString("error", "Could not request another verification email.");
+            } catch (Exception e) { message = "Verification request failed. Check your connection."; }
+            final String finalMessage = message;
+            runOnUiThread(() -> { authStatus.setText(finalMessage); resendVerificationButton.setEnabled(true); });
+        });
     }
 
     private void registerAccount() {
