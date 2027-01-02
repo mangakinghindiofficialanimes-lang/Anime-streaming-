@@ -28,10 +28,10 @@ Apply migrations 0001 through 0004 in order. Ensure the Worker D1 binding points
 
 An authenticated administrator can provision or rotate the AES-128 key for an existing catalogue title:
 
-- POST `/api/admin/drm/keys/{contentId}`
+- POST `/api/admin/drm/keys/{contentId}` with `{"contentKey":"<base64url-encoded 16-byte AES key>"}`
 - GET `/api/admin/drm/keys` lists key metadata only, never key material.
 
-Provisioning returns a key ID and version. The raw content key is generated server-side and stored only as AES-256-GCM ciphertext in D1.
+The trusted packaging process generates the AES-128 key and supplies it over HTTPS to the admin endpoint. The Worker validates the exact 16-byte key, envelope-encrypts it with AES-256-GCM, and stores only ciphertext in D1. The API never returns the raw key during provisioning. Key rotation requires re-packaging the title with the new key before publishing the new playlist.
 
 ## Playback licensing
 
