@@ -148,8 +148,16 @@ export async function drmRoute(req, env) {
     const contentId = keyAdminMatch[1];
     const title = await env.DB.prepare("SELECT id FROM catalogue WHERE id=?").bind(contentId).first();
     if (!title) return json({ error: "Catalogue title not found" }, 404);
+    const body = await req.json().catch(() => ({}));
+    const suppliedKey = String(body.contentKey || "");
+    let rawContentKey;
+    try { rawContentKey = fromB64url(suppliedKey); }
+    catch { return json({ error: "contentKey must be a base64url-encoded 16-byte AES key" }, 400); }
+    if (rawContentKey.length !== 16 || b64url(rawContentKey) !== suppliedKey) {
+      return json({ error: "contentKey must be a canonical base64url-encoded 16-byte AES key" }, 400);
+    }
     let sealed;
-    try { sealed = await sealContentKey(env, random(16)); }
+    try { sealed = await sealContentKey(env, rawContentKey); }
     catch { return json({ error: "DRM key vault is not configured correctly" }, 503); }
     const keyId = crypto.randomUUID();
     await env.DB.prepare(
@@ -157,7 +165,7 @@ export async function drmRoute(req, env) {
     ).bind(contentId, keyId, sealed.ciphertext, sealed.nonce).run();
     await env.DB.prepare("DELETE FROM drm_license_challenges WHERE content_id=?").bind(contentId).run();
     const row = await env.DB.prepare("SELECT key_version FROM drm_content_keys WHERE content_id=?").bind(contentId).first();
-    return json({ success: true, contentId, keyId, keyVersion: row.key_version, algorithm: "AES-128", storage: "AES-256-GCM envelope-encrypted" }, 201);
+    return json({ success: true, contentId, keyId, keyVersion: row.key_version, algorithm: "AES-128", storage: "AES-256-GCM envelope-encrypted", keyMaterialReturned: false }, 201);
   }
 
   if (path === "/api/admin/drm/keys" && method === "GET") {
