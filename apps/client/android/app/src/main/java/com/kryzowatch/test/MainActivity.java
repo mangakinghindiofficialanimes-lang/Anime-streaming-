@@ -33,7 +33,9 @@ public final class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private EditText apiInput;
     private TextView status;
-    private Button testButton;\n    private Button drmKeyButton;\n    private TextView drmKeyStatus;
+    private Button testButton;
+    private Button drmKeyButton;
+    private TextView drmKeyStatus;
     private SharedPreferences preferences;
 
     @Override
@@ -250,7 +252,7 @@ public final class MainActivity extends Activity {
             try {
                 DeviceKeyStore.getOrCreatePublicJwk(this);
                 message = "Device key ready. Fingerprint: " + DeviceKeyStore.fingerprint(this)
-                        + "\\nPrivate key remains in Android Keystore. Server enrollment will be connected after sign-in is added.";
+                        + "\nPrivate key remains in Android Keystore. Server enrollment will be connected after sign-in is added.";
             } catch (Exception e) {
                 message = "Could not create the device key on this Android version.";
             }
