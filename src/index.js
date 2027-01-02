@@ -32,7 +32,7 @@ async function route(req,env){
   const a=await requireUser(req,env);if(a.response)return a.response;if(a.user.role!=="admin")return json({error:"Forbidden"},403);
   if(m==="GET"){const r=await env.DB.prepare("SELECT id,title,synopsis,poster_url,kind,genres,year,published,created_at FROM catalogue ORDER BY created_at DESC LIMIT 500").all();return json({items:r.results||[]});}
   const b=await req.json().catch(()=>({})),title=String(b.title||"").trim(),kind=b.kind==="movie"?"movie":"series",id=crypto.randomUUID(),synopsis=String(b.synopsis||"").slice(0,5000),poster=String(b.posterUrl||"").trim(),genres=Array.isArray(b.genres)?JSON.stringify(b.genres.map(x=>String(x).slice(0,40)).slice(0,20)):"[]",year=b.year==null?null:Number(b.year),published=b.published?1:0;
-  if(title.length<1||title.length>180|| (poster&&!/^https:\\/\\//i.test(poster)) || (year!==null&&(!Number.isInteger(year)||year<1888||year>2100)))return json({error:"Invalid title, poster URL or year"},400);
+  if(title.length<1||title.length>180|| (poster&&!poster.toLowerCase().startsWith("https://")) || (year!==null&&(!Number.isInteger(year)||year<1888||year>2100)))return json({error:"Invalid title, poster URL or year"},400);
   await env.DB.prepare("INSERT INTO catalogue(id,title,synopsis,poster_url,kind,genres,year,published) VALUES(?,?,?,?,?,?,?,?)").bind(id,title,synopsis,poster,kind,genres,year,published).run();
   await env.DB.prepare("INSERT INTO audit_log(id,actor_user_id,action,target) VALUES(?,?,?,?)").bind(crypto.randomUUID(),a.user.id,"catalogue_create",id).run();return json({success:true,id},201);
  }
@@ -41,7 +41,7 @@ async function route(req,env){
   const id=decodeURIComponent(p.slice("/api/admin/catalogue/".length));if(!id||id.length>100)return json({error:"Invalid id"},400);
   if(m==="DELETE"){await env.DB.prepare("DELETE FROM catalogue WHERE id=?").bind(id).run();await env.DB.prepare("INSERT INTO audit_log(id,actor_user_id,action,target) VALUES(?,?,?,?)").bind(crypto.randomUUID(),a.user.id,"catalogue_delete",id).run();return json({success:true});}
   const b=await req.json().catch(()=>({})),title=String(b.title||"").trim(),kind=b.kind==="movie"?"movie":"series",synopsis=String(b.synopsis||"").slice(0,5000),poster=String(b.posterUrl||"").trim(),genres=Array.isArray(b.genres)?JSON.stringify(b.genres.map(x=>String(x).slice(0,40)).slice(0,20)):"[]",year=b.year==null?null:Number(b.year),published=b.published?1:0;
-  if(title.length<1||title.length>180||(poster&&!/^https:\\/\\//i.test(poster))||(year!==null&&(!Number.isInteger(year)||year<1888||year>2100)))return json({error:"Invalid title, poster URL or year"},400);
+  if(title.length<1||title.length>180||(poster&&!poster.toLowerCase().startsWith("https://"))||(year!==null&&(!Number.isInteger(year)||year<1888||year>2100)))return json({error:"Invalid title, poster URL or year"},400);
   const r=await env.DB.prepare("UPDATE catalogue SET title=?,synopsis=?,poster_url=?,kind=?,genres=?,year=?,published=? WHERE id=?").bind(title,synopsis,poster,kind,genres,year,published,id).run();if(!r.meta?.changes)return json({error:"Title not found"},404);
   await env.DB.prepare("INSERT INTO audit_log(id,actor_user_id,action,target) VALUES(?,?,?,?)").bind(crypto.randomUUID(),a.user.id,"catalogue_update",id).run();return json({success:true});
  }
