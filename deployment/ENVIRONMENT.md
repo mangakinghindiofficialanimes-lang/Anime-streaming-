@@ -5,7 +5,7 @@ Set these in the Cloudflare dashboard for the `kryzowatch-api` Worker.
 ## Variables (not secret)
 - `APP_NAME`: `Kryzowatch` (already present in root wrangler.toml)
 - `MAIL_FROM`: verified sender address for account email
-- `APP_BASE_URL`: HTTPS application base used in verification/reset links
+- `APP_BASE_URL`: `kryzowatch://app` for Android app deep links used by email verification and password reset.
 
 ## Secrets
 - `RESEND_API_KEY`: email provider API key
