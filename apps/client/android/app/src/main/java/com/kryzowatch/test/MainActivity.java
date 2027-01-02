@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     private static final int WHITE = Color.rgb(245, 246, 251);
     private static final int MUTED = Color.rgb(146, 153, 173);
     private static final int LIME = Color.rgb(181, 243, 107);
+    // Public service endpoint: this is configuration, not an authentication secret.
+    private static final String API_BASE = "https://kryzowatch-api.kryzowatch-stream.workers.dev";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private EditText apiInput;
@@ -127,10 +129,12 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
         sectionParams.topMargin = dp(28);
         page.addView(section, sectionParams);
+        section.setVisibility(View.GONE);
 
         TextView help = label("Enter your deployed Kryzowatch API HTTPS address. It will be saved on this device.", 13, MUTED, false);
         help.setPadding(0, dp(9), 0, dp(14));
         page.addView(help);
+        help.setVisibility(View.GONE);
 
         apiInput = new EditText(this);
         apiInput.setSingleLine(true);
@@ -140,9 +144,10 @@ public final class MainActivity extends Activity {
         apiInput.setPadding(dp(15), dp(13), dp(15), dp(13));
         apiInput.setHint("https://your-kryzowatch-api.workers.dev");
         apiInput.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        apiInput.setText(preferences.getString("api_base", "https://kryzowatch-api.kryzowatch-stream.workers.dev"));
+        apiInput.setText(API_BASE);
         apiInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         page.addView(apiInput, new LinearLayout.LayoutParams(-1, -2));
+        apiInput.setVisibility(View.GONE);
 
         testButton = new Button(this);
         testButton.setText("TEST API CONNECTION");
@@ -154,6 +159,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, dp(52));
         buttonParams.topMargin = dp(16);
         page.addView(testButton, buttonParams);
+        testButton.setVisibility(View.GONE);
         testButton.setOnClickListener(v -> checkApi());
 
         status = label("Enter your API address, then test the connection.", 13, WHITE, false);
@@ -162,6 +168,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = dp(16);
         page.addView(status, statusParams);
+        status.setVisibility(View.GONE);
         TextView authSection = label("ACCOUNT SIGN-IN", 11, LIME, true);
         LinearLayout.LayoutParams authSectionParams = new LinearLayout.LayoutParams(-1, -2);
         authSectionParams.topMargin = dp(26);
@@ -301,9 +308,7 @@ public final class MainActivity extends Activity {
     }
 
     private void checkApi() {
-        String savedBase = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
-        final String base = savedBase.isEmpty() && apiInput != null
-                ? apiInput.getText().toString().trim().replaceAll("/+$", "") : savedBase;
+        final String base = API_BASE;
         if (base.isEmpty()) {
             status.setText("Set the API address first.");
             return;
@@ -366,9 +371,7 @@ public final class MainActivity extends Activity {
 
 
     private JSONObject apiPost(String path, JSONObject payload) throws Exception {
-        String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
-        if (base.isEmpty()) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
-        if (base.isEmpty()) throw new IllegalStateException("Set and test the API address first.");
+        String base = API_BASE;
         URL url = new URL(base + path);
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         try {
@@ -402,9 +405,7 @@ public final class MainActivity extends Activity {
     }
 
     private JSONObject apiGet(String path) throws Exception {
-        String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
-        if (base.isEmpty()) base = apiInput.getText().toString().trim().replaceAll("/+$", "");
-        if (base.isEmpty()) throw new IllegalStateException("Set the API address first.");
+        String base = API_BASE;
         HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
         try {
             connection.setRequestMethod("GET");
@@ -482,10 +483,6 @@ public final class MainActivity extends Activity {
     }
 
     private void signIn() {
-        if (apiInput.getText().toString().trim().isEmpty()) {
-            authStatus.setText("Set and test the API address first.");
-            return;
-        }
         final String email = emailInput.getText().toString().trim();
         final String password = passwordInput.getText().toString();
         signInButton.setEnabled(false);
