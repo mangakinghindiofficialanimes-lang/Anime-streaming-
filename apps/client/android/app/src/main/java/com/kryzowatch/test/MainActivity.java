@@ -75,6 +75,20 @@ public final class MainActivity extends Activity {
         if (intent == null || intent.getData() == null) return;
         String token = intent.getData().getQueryParameter("token");
         if (token == null || token.length() != 64) return;
+        String path = intent.getData().getPath();
+        if ("/reset-password".equals(path)) {
+            emailInput.setVisibility(View.GONE);
+            registerButton.setVisibility(View.GONE);
+            forgotPasswordButton.setVisibility(View.GONE);
+            resendVerificationButton.setVisibility(View.GONE);
+            passwordInput.setText("");
+            passwordInput.setHint("New password (12–128 characters)");
+            signInButton.setText("RESET PASSWORD");
+            signInButton.setOnClickListener(v -> resetPassword(token));
+            authStatus.setText("Choose a new password to finish resetting your account.");
+            return;
+        }
+        if (!"/verify-email".equals(path)) return;
         executor.execute(() -> {
             String message;
             try {
@@ -87,6 +101,32 @@ public final class MainActivity extends Activity {
             }
             final String finalMessage = message;
             runOnUiThread(() -> authStatus.setText(finalMessage));
+        });
+    }
+
+    private void resetPassword(String token) {
+        final String password = passwordInput.getText().toString();
+        if (password.length() < 12 || password.length() > 128) {
+            authStatus.setText("Choose a password between 12 and 128 characters.");
+            return;
+        }
+        signInButton.setEnabled(false);
+        signInButton.setText("UPDATING...");
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject result = apiPost("/api/auth/reset-password",
+                        new JSONObject().put("token", token).put("password", password));
+                message = result.optInt("_httpCode", 500) == 200
+                        ? "Password updated. Reopen Kryzowatch and sign in."
+                        : result.optString("error", "Password reset failed.");
+            } catch (Exception e) { message = "Password reset failed. Check your connection."; }
+            final String finalMessage = message;
+            runOnUiThread(() -> {
+                authStatus.setText(finalMessage);
+                signInButton.setEnabled(true);
+                signInButton.setText("RESET PASSWORD");
+            });
         });
     }
 
