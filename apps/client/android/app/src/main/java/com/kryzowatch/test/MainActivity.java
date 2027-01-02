@@ -260,7 +260,7 @@ public final class MainActivity extends Activity {
 
         forgotPasswordButton = new Button(this);
         forgotPasswordButton.setText("FORGOT PASSWORD");
-        forgotPasswordButton.setTextAllCaps(false);
+        forgotPasswordButton.setAllCaps(false);
         forgotPasswordButton.setTextColor(WHITE);
         forgotPasswordButton.setTextSize(12);
         forgotPasswordButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
