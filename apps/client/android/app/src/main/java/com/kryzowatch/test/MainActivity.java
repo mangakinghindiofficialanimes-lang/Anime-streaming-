@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
     private EditText emailInput;
     private EditText passwordInput;
     private Button signInButton;
+    private Button registerButton;
     private TextView authStatus;
     private TextView dashboardStatus;
     private LinearLayout dashboardPanel;
@@ -211,6 +212,18 @@ public final class MainActivity extends Activity {
         signInParams.topMargin = dp(12);
         page.addView(signInButton, signInParams);
         signInButton.setOnClickListener(v -> signIn());
+
+        registerButton = new Button(this);
+        registerButton.setText("CREATE ACCOUNT");
+        registerButton.setTextColor(WHITE);
+        registerButton.setTextSize(13);
+        registerButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        registerButton.setAllCaps(false);
+        registerButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams registerParams = new LinearLayout.LayoutParams(-1, dp(50));
+        registerParams.topMargin = dp(8);
+        page.addView(registerButton, registerParams);
+        registerButton.setOnClickListener(v -> registerAccount());
 
         authStatus = label(preferences.getString("auth_status", "Sign in with a verified account to enrol this device."), 13, WHITE, false);
         authStatus.setPadding(dp(15), dp(14), dp(15), dp(14));
@@ -480,6 +493,41 @@ public final class MainActivity extends Activity {
             return "Signed in, but automatic loading needs attention: "
                     + (e.getMessage() == null ? "Please retry." : e.getMessage());
         }
+    }
+
+    private void registerAccount() {
+        final String email = emailInput.getText().toString().trim();
+        final String password = passwordInput.getText().toString();
+        if (email.isEmpty() || password.length() < 12 || password.length() > 128) {
+            authStatus.setText("Enter a valid email and a password between 12 and 128 characters.");
+            return;
+        }
+        registerButton.setEnabled(false);
+        registerButton.setText("CREATING ACCOUNT...");
+        authStatus.setText("Creating your account and requesting email verification...");
+        executor.execute(() -> {
+            String message;
+            try {
+                JSONObject result = apiPost("/api/auth/register",
+                        new JSONObject().put("email", email).put("password", password));
+                int code = result.optInt("_httpCode", 500);
+                if (code == 201 && result.optBoolean("success")) {
+                    message = result.optBoolean("emailSent")
+                            ? "Account created. Check " + email + " for the verification link. Verify your email before signing in."
+                            : "Account created, but the verification email was not sent. Email delivery needs server configuration. Do not try to register again; ask the administrator to check email settings.";
+                } else {
+                    message = result.optString("error", "Account creation failed.");
+                }
+            } catch (Exception e) {
+                message = "Registration could not complete. Check your internet connection and try again.";
+            }
+            final String finalMessage = message;
+            runOnUiThread(() -> {
+                authStatus.setText(finalMessage);
+                registerButton.setEnabled(true);
+                registerButton.setText("CREATE ACCOUNT");
+            });
+        });
     }
 
     private void signIn() {
