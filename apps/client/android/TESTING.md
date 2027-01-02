@@ -1,29 +1,41 @@
-# Android private test milestone
+# Kryzowatch Android private test build
 
-This is a private Android debug build for testing, not a public release or store submission.
+This is a private debug build for development testing, not a public release.
 
 ## Build
 
-The GitHub Actions workflow `.github/workflows/android-debug-apk.yml` builds the APK using the Android Gradle plugin and uploads it as a short-lived artifact. The test client targets Android 8.0 (API 26) and newer, with an arm64-v8a build.
+GitHub Actions builds the APK from `.github/workflows/android-debug-apk.yml`. The Android app targets API 26 (Android 8.0) and newer. The current test handset is expected to be Android 8.1 / API 27.
 
-## API smoke test
+## Account setup
 
-1. Deploy the Kryzowatch Worker API and configure its D1 database.
-2. Launch Kryzowatch Test.
-3. Enter the deployed API's HTTPS base address (without `/api/health`).
-4. Tap **Test API Connection**.
-5. Confirm the app reports that the API is responding.
+1. In Cloudflare Worker `kryzowatch-api`, configure `RESEND_API_KEY` as a secret.
+2. Set `MAIL_FROM` to a sender address verified with the email provider.
+3. Set `APP_BASE_URL` to `kryzowatch://app` so verification and password-reset links open the Android app.
+4. Install the newest debug APK and open it.
+5. Enter the email address and a password between 12 and 128 characters, then tap **Create Account**.
+6. Open the verification email on the Android device and tap its link. The app should open and verify the token.
+7. Return to the app and sign in.
 
-The app currently tests only the unauthenticated health endpoint. Login, catalogue, playback, subtitles, downloads and DRM are not yet connected.
+If the API reports that the account was created but the email was not sent, check the Worker email configuration before attempting another registration. Do not repeatedly submit the same email.
 
-## Device checklist
+## Recovery
 
-- [ ] APK installs on the test device.
-- [ ] App launches without crashing.
-- [ ] Layout is usable on the screen.
-- [ ] API health test succeeds on Wi-Fi and mobile data.
-- [ ] App handles offline/network errors.
-- [ ] App can be closed and relaunched.
-- [ ] Idle memory use is measured.
+- **Resend verification email** requests another verification link.
+- **Forgot password** requests a reset link.
+- The reset link should open the app and show the new-password screen.
 
-Record device model, Android version and test results. Do not publish or publicly distribute this test build.
+## Device and API tests
+
+- [ ] App installs and launches on Android 8.1 / API 27.
+- [ ] Create-account validation rejects invalid email and passwords outside 12–128 characters.
+- [ ] Registration creates one unverified account.
+- [ ] Verification email arrives and the deep link opens the app.
+- [ ] Verified account can sign in.
+- [ ] Wrong password and unverified account are rejected with clear messages.
+- [ ] Password reset link opens the app and updates the password.
+- [ ] Account, catalogue and watchlist requests complete after sign-in.
+- [ ] Device key creation and device enrolment complete.
+- [ ] Revoked device is denied new DRM licences.
+- [ ] Offline/network errors are readable and do not crash the app.
+
+Record the device model, Android version, APK commit and actual test results. Do not mark a test as passed until it has been run on a device. Video playback, protected HLS packaging and offline downloads are not included in this test milestone.
