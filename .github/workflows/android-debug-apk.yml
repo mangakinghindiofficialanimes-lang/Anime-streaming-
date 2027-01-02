@@ -1,4 +1,5 @@
 name: Android private debug APK
+# Rebuild when the automatic post-login dashboard changes.
 
 on:
   workflow_dispatch:
