@@ -239,10 +239,25 @@ public final class MainActivity extends Activity {
         statusParams.topMargin = dp(16);
         page.addView(status, statusParams);
         status.setVisibility(View.GONE);
-        TextView authSection = label("ACCOUNT SIGN-IN", 11, LIME, true);
+        TextView authSection = label("YOUR ACCOUNT", 11, LIME, true);
         LinearLayout.LayoutParams authSectionParams = new LinearLayout.LayoutParams(-1, -2);
         authSectionParams.topMargin = dp(26);
         page.addView(authSection, authSectionParams);
+
+        LinearLayout authCard = new LinearLayout(this);
+        authCard.setOrientation(LinearLayout.VERTICAL);
+        authCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        authCard.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
+        LinearLayout.LayoutParams authCardParams = new LinearLayout.LayoutParams(-1, -2);
+        authCardParams.topMargin = dp(12);
+        page.addView(authCard, authCardParams);
+
+        TextView authTitle = label("Sign in or create your account", 20, WHITE, true);
+        authCard.addView(authTitle);
+        TextView authSubtitle = label("One account keeps your watchlist and device access together.", 12, MUTED, false);
+        LinearLayout.LayoutParams authSubtitleParams = new LinearLayout.LayoutParams(-1, -2);
+        authSubtitleParams.topMargin = dp(6);
+        authCard.addView(authSubtitle, authSubtitleParams);
 
         emailInput = new EditText(this);
         emailInput.setSingleLine(true);
@@ -255,7 +270,7 @@ public final class MainActivity extends Activity {
         emailInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         LinearLayout.LayoutParams emailParams = new LinearLayout.LayoutParams(-1, -2);
         emailParams.topMargin = dp(12);
-        page.addView(emailInput, emailParams);
+        authCard.addView(emailInput, emailParams);
 
         passwordInput = new EditText(this);
         passwordInput.setSingleLine(true);
@@ -268,7 +283,7 @@ public final class MainActivity extends Activity {
         passwordInput.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         LinearLayout.LayoutParams passwordParams = new LinearLayout.LayoutParams(-1, -2);
         passwordParams.topMargin = dp(10);
-        page.addView(passwordInput, passwordParams);
+        authCard.addView(passwordInput, passwordParams);
 
         signInButton = new Button(this);
         signInButton.setText("SIGN IN");
@@ -279,7 +294,7 @@ public final class MainActivity extends Activity {
         signInButton.setBackground(rounded(LIME, 0));
         LinearLayout.LayoutParams signInParams = new LinearLayout.LayoutParams(-1, dp(50));
         signInParams.topMargin = dp(12);
-        page.addView(signInButton, signInParams);
+        authCard.addView(signInButton, signInParams);
         signInButton.setOnClickListener(v -> signIn());
 
         registerButton = new Button(this);
@@ -291,12 +306,12 @@ public final class MainActivity extends Activity {
         registerButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         LinearLayout.LayoutParams registerParams = new LinearLayout.LayoutParams(-1, dp(50));
         registerParams.topMargin = dp(8);
-        page.addView(registerButton, registerParams);
+        authCard.addView(registerButton, registerParams);
         registerButton.setOnClickListener(v -> registerAccount());
 
         TextView passwordHint = label("Use 12–128 characters. New accounts must verify their email before sign-in.", 12, MUTED, false);
         passwordHint.setPadding(dp(3), dp(8), dp(3), dp(4));
-        page.addView(passwordHint);
+        authCard.addView(passwordHint);
 
         forgotPasswordButton = new Button(this);
         forgotPasswordButton.setText("FORGOT PASSWORD");
@@ -306,7 +321,7 @@ public final class MainActivity extends Activity {
         forgotPasswordButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         LinearLayout.LayoutParams forgotParams = new LinearLayout.LayoutParams(-1, dp(44));
         forgotParams.topMargin = dp(8);
-        page.addView(forgotPasswordButton, forgotParams);
+        authCard.addView(forgotPasswordButton, forgotParams);
         forgotPasswordButton.setOnClickListener(v -> requestPasswordReset());
 
         resendVerificationButton = new Button(this);
@@ -317,7 +332,7 @@ public final class MainActivity extends Activity {
         resendVerificationButton.setBackground(rounded(PANEL, Color.rgb(48, 56, 74)));
         LinearLayout.LayoutParams resendParams = new LinearLayout.LayoutParams(-1, dp(44));
         resendParams.topMargin = dp(7);
-        page.addView(resendVerificationButton, resendParams);
+        authCard.addView(resendVerificationButton, resendParams);
         resendVerificationButton.setOnClickListener(v -> resendVerification());
 
         authStatus = label(preferences.getString("auth_status", "Sign in with a verified account to enrol this device."), 13, WHITE, false);
@@ -325,7 +340,7 @@ public final class MainActivity extends Activity {
         authStatus.setBackground(rounded(PANEL, Color.rgb(37, 42, 58)));
         LinearLayout.LayoutParams authStatusParams = new LinearLayout.LayoutParams(-1, -2);
         authStatusParams.topMargin = dp(10);
-        page.addView(authStatus, authStatusParams);
+        authCard.addView(authStatus, authStatusParams);
 
         dashboardPanel = new LinearLayout(this);
         dashboardPanel.setOrientation(LinearLayout.VERTICAL);
@@ -807,7 +822,7 @@ public final class MainActivity extends Activity {
             try {
                 DeviceKeyStore.getOrCreatePublicJwk(this);
                 message = "Device key ready. Fingerprint: " + DeviceKeyStore.fingerprint(this)
-                        + "\nPrivate key remains in Android Keystore. Server enrollment will be connected after sign-in is added.";
+                        + "\nPrivate key remains in Android Keystore. Sign in to enrol this device.";
             } catch (Exception e) {
                 message = "Could not create the device key on this Android version.";
             }
