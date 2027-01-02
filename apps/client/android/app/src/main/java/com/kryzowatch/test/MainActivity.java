@@ -33,7 +33,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private EditText apiInput;
     private TextView status;
-    private Button testButton;
+    private Button testButton;\n    private Button drmKeyButton;\n    private TextView drmKeyStatus;
     private SharedPreferences preferences;
 
     @Override
@@ -150,6 +150,31 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = dp(16);
         page.addView(status, statusParams);
+        TextView drmSection = label("DEVICE SECURITY", 11, LIME, true);
+        LinearLayout.LayoutParams drmSectionParams = new LinearLayout.LayoutParams(-1, -2);
+        drmSectionParams.topMargin = dp(26);
+        page.addView(drmSection, drmSectionParams);
+
+        TextView drmHelp = label("Create this phone's unique P-256 DRM identity. Its private key stays inside Android Keystore.", 13, MUTED, false);
+        drmHelp.setPadding(0, dp(9), 0, dp(14));
+        page.addView(drmHelp);
+
+        drmKeyButton = new Button(this);
+        drmKeyButton.setText("CREATE / CHECK DEVICE KEY");
+        drmKeyButton.setTextColor(Color.rgb(17, 23, 11));
+        drmKeyButton.setTextSize(13);
+        drmKeyButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        drmKeyButton.setAllCaps(false);
+        drmKeyButton.setBackground(rounded(LIME, 0));
+        page.addView(drmKeyButton, new LinearLayout.LayoutParams(-1, dp(52)));
+        drmKeyStatus = label("No device key checked yet.", 13, WHITE, false);
+        drmKeyStatus.setPadding(dp(15), dp(16), dp(15), dp(16));
+        drmKeyStatus.setBackground(rounded(PANEL, Color.rgb(37, 42, 58)));
+        LinearLayout.LayoutParams drmStatusParams = new LinearLayout.LayoutParams(-1, -2);
+        drmStatusParams.topMargin = dp(12);
+        page.addView(drmKeyStatus, drmStatusParams);
+        drmKeyButton.setOnClickListener(v -> createOrCheckDeviceKey());
+
 
         TextView footer = label("TEST BUILD  •  NO PUBLIC DISTRIBUTION", 10, MUTED, true);
         footer.setGravity(Gravity.CENTER);
