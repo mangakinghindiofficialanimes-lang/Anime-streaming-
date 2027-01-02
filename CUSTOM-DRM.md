@@ -1,60 +1,57 @@
-# Kryzowatch Custom DRM — initial device-bound authorization
+# Kryzowatch DRM — device-bound HLS AES-128 milestone
 
-## What this milestone implements
+## Implemented control plane
 
-- Per-device P-256 public-key identity registration.
-- Device private keys are generated and retained by the client; the server stores only public JWK material.
-- Signed one-time enrollment challenges.
-- Device inventory and per-device revocation.
-- Signed one-time playback challenges bound to account, device and published catalogue item.
-- Five-minute HMAC-signed playback authorization tokens.
-- Revoked devices receive `DEVICE_REVOKED` and cannot obtain new playback authorizations.
+- Per-install P-256 signing identity, with private key held in Android Keystore.
+- One-time signed device-enrolment challenges.
+- Device inventory and individual device revocation.
+- One-time playback challenges bound to account, device and published catalogue item.
+- Five-minute HMAC-signed playback licences.
+- AES-128 content-key vault: random 16-byte keys are envelope-encrypted with AES-256-GCM before storage in D1. The master key is a Worker secret and is never stored in the repository or D1.
+- Admin-only key provisioning and rotation. Rotation invalidates pending playback challenges for the title.
+- A valid device proof is required before a content key can be included in the signed playback licence.
 
-This is the DRM control-plane foundation, **not complete media DRM**. It does not yet encrypt video segments, package DASH/HLS media, issue content decryption keys, protect decoded frames, or provide offline playback. The response explicitly has `contentKeyIncluded: false`. Do not describe this milestone as Widevine/FairPlay/PlayReady or as 190 completed security layers.
+## Required Worker secrets
 
-## Setup
+Configure both secrets before using protected playback:
 
-1. Apply migration `0003_device_drm.sql` after migrations 0001 and 0002.
-2. Configure a high-entropy Worker secret:
-   `npx wrangler secret put DRM_LICENSE_SIGNING_KEY`
-   Use at least 32 random bytes encoded as a secret string. Never commit it.
-3. Deploy the Worker after configuring the D1 binding and required auth/email settings.
-4. Client implementation must generate an ECDSA P-256 key pair on-device. Keep the private key in Android Keystore (hardware-backed where available). Send only the public JWK to the API.
-5. The client must sign the exact UTF-8 `signingMessage` returned by the API using ECDSA/SHA-256. The signature field is base64url-encoded raw 64-byte P-256 signature (r||s); convert platform DER signatures to raw format where required.
+```sh
+npx wrangler secret put DRM_MASTER_KEY
+npx wrangler secret put DRM_LICENSE_SIGNING_KEY
+```
 
-## API
+Each secret must be independently generated from 32 cryptographically random bytes and encoded as unpadded base64url. Do not reuse passwords, commit secrets, or put them in app resources. Keep an encrypted offline recovery copy of the master key: losing it makes stored content keys unrecoverable.
 
-All endpoints require a verified, authenticated account.
+Apply migrations 0001 through 0004 in order. Ensure the Worker D1 binding points to the intended database.
 
-- POST `/api/drm/devices/enroll/challenge`
-  Body: `{"publicJwk":{"kty":"EC","crv":"P-256","x":"...","y":"..."},"label":"My Android phone"}`
-  Returns one-time challenge and exact signing message.
-- POST `/api/drm/devices/enroll/complete`
-  Body: `{"challengeId":"...","signature":"<base64url raw P-256 signature>"}`
-- GET `/api/drm/devices`
-  Lists the account's devices and status.
-- POST `/api/drm/devices/{deviceId}/revoke`
-  Revokes only the selected device.
-- POST `/api/drm/license/challenge`
-  Body: `{"deviceId":"...","contentId":"published-catalogue-id"}`
-  Returns a 2-minute one-time challenge.
-- POST `/api/drm/license`
-  Body: `{"challengeId":"...","deviceId":"...","signature":"<base64url raw P-256 signature>"}`
-  Returns a five-minute signed playback-authorization token, not a media decryption key.
+## Key provisioning
 
-## Ban behaviour
+An authenticated administrator can provision or rotate the AES-128 key for an existing catalogue title:
 
-A revoked device cannot receive a new license. Revocation is checked server-side; the device key is an identity/proof-of-possession mechanism, not the authority that decides whether the device is banned. Existing already-issued authorizations are short-lived (five minutes), so a revocation may not terminate an already-running stream instantly. Playback delivery must re-check authorization or use short segment authorization windows for faster enforcement.
+- POST `/api/admin/drm/keys/{contentId}`
+- GET `/api/admin/drm/keys` lists key metadata only, never key material.
 
-## Remaining work before genuine content DRM
+Provisioning returns a key ID and version. The raw content key is generated server-side and stored only as AES-256-GCM ciphertext in D1.
 
-- Android client key generation, secure storage, signature conversion and device management UI.
-- License verification at the media delivery gateway.
-- Authenticated content ingest and encryption/packaging pipeline.
-- Per-title content keys managed outside D1, with envelope encryption and rotation.
-- Secure key delivery bound to the device and playback session.
-- Protected offline license lifecycle, expiry and revocation.
-- Platform integration and independent security review.
-- Automated unit, integration, abuse and recovery tests.
+## Playback licensing
 
-The proposed 190-layer programme is a security-control inventory target. A layer counts only after it is specified, implemented, tested and reviewed. This repository currently implements only the controls listed in this document.
+1. A verified account enrolls its P-256 device public key.
+2. The app requests `POST /api/drm/license/challenge` with its device ID and a published content ID.
+3. The app signs the exact returned `signingMessage` using ECDSA P-256 / SHA-256.
+4. It posts the challenge ID, device ID and raw 64-byte base64url signature to `POST /api/drm/license`.
+5. The Worker checks account ownership, device status, one-time challenge, content publication and the content-key vault. It returns a short-lived signed licence containing the AES-128 key over HTTPS.
+
+A revoked device cannot obtain another licence. Existing licences are valid for at most five minutes; a media gateway/player must enforce expiry and re-check authorization for timely revocation.
+
+## Media packaging and limitations
+
+This milestone adds **key management and licence issuance**, not a completed HLS packaging pipeline or protected Android player. Media files must be packaged as HLS AES-128 using the matching title key and IV, stored behind an authenticated media gateway, and delivered only after licence validation. The Android app does not yet fetch the licence or decrypt/play protected HLS. Do not publish unencrypted originals in a public bucket.
+
+This is a custom first-party software DRM layer. It is not Widevine, FairPlay or PlayReady, and it cannot prevent capture from a compromised/rooted device or protect decoded frames as a hardware-backed commercial DRM system can. Offline licences are disabled. The "190 layers" target is not a count of implemented controls; count a control only after implementation, tests and review.
+
+## Security operations
+
+- Use HTTPS only.
+- Keep the master key and licence-signing key separate, rotate with a planned migration, and restrict Worker secret access.
+- Back up D1 and the master key separately and securely.
+- Run independent security review and integration tests before public release.
