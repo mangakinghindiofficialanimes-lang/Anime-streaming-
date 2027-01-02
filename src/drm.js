@@ -34,7 +34,7 @@ async function signedInUser(req, env) {
   if (!token) return null;
   const hash = await sha256(token);
   const user = await env.DB.prepare(
-    "SELECT u.id,u.email,u.email_verified,u.disabled FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')"
+    "SELECT u.id,u.email,u.role,u.email_verified,u.disabled FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now')"
   ).bind(hash).first();
   return user && !user.disabled && user.email_verified ? user : null;
 }
@@ -61,6 +61,25 @@ async function hmacLicense(env, payload) {
   const body = b64url(enc.encode(JSON.stringify(payload)));
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(body));
   return body + "." + b64url(sig);
+}
+async function masterKey(env) {
+  if (!env.DRM_MASTER_KEY) throw new Error("DRM_MASTER_KEY is not configured");
+  const raw = fromB64url(env.DRM_MASTER_KEY);
+  if (raw.length !== 32) throw new Error("DRM_MASTER_KEY must be 32 random bytes encoded as base64url");
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function sealContentKey(env, contentKey) {
+  const nonce = random(12);
+  const key = await masterKey(env);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, contentKey);
+  return { nonce: b64url(nonce), ciphertext: b64url(ciphertext) };
+}
+async function openContentKey(env, row) {
+  const key = await masterKey(env);
+  const raw = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromB64url(row.nonce) }, key, fromB64url(row.encrypted_key)
+  );
+  return new Uint8Array(raw);
 }
 export async function drmRoute(req, env) {
   const url = new URL(req.url), path = url.pathname, method = req.method;
@@ -123,6 +142,30 @@ export async function drmRoute(req, env) {
     return json({ success: true, deviceId: revokeMatch[1], status: "revoked" });
   }
 
+  const keyAdminMatch = path.match(/^\\/api\\/admin\\/drm\\/keys\\/([A-Za-z0-9_-]{1,100})$/);
+  if (keyAdminMatch && method === "POST") {
+    if (user.role !== "admin") return json({ error: "Administrator access required" }, 403);
+    const contentId = keyAdminMatch[1];
+    const title = await env.DB.prepare("SELECT id FROM catalogue WHERE id=?").bind(contentId).first();
+    if (!title) return json({ error: "Catalogue title not found" }, 404);
+    let sealed;
+    try { sealed = await sealContentKey(env, random(16)); }
+    catch { return json({ error: "DRM key vault is not configured correctly" }, 503); }
+    const keyId = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO drm_content_keys(content_id,key_id,encrypted_key,nonce,key_version,created_at,rotated_at) VALUES(?,?,?,?,1,datetime('now'),datetime('now')) ON CONFLICT(content_id) DO UPDATE SET key_id=excluded.key_id,encrypted_key=excluded.encrypted_key,nonce=excluded.nonce,key_version=drm_content_keys.key_version+1,rotated_at=datetime('now')"
+    ).bind(contentId, keyId, sealed.ciphertext, sealed.nonce).run();
+    await env.DB.prepare("DELETE FROM drm_license_challenges WHERE content_id=?").bind(contentId).run();
+    const row = await env.DB.prepare("SELECT key_version FROM drm_content_keys WHERE content_id=?").bind(contentId).first();
+    return json({ success: true, contentId, keyId, keyVersion: row.key_version, algorithm: "AES-128", storage: "AES-256-GCM envelope-encrypted" }, 201);
+  }
+
+  if (path === "/api/admin/drm/keys" && method === "GET") {
+    if (user.role !== "admin") return json({ error: "Administrator access required" }, 403);
+    const rows = await env.DB.prepare("SELECT content_id,key_id,key_version,created_at,rotated_at FROM drm_content_keys ORDER BY rotated_at DESC LIMIT 500").all();
+    return json({ keys: rows.results || [] });
+  }
+
   if (path === "/api/drm/license/challenge" && method === "POST") {
     const body = await req.json().catch(() => ({}));
     const deviceId = String(body.deviceId || ""), contentId = String(body.contentId || "");
@@ -165,18 +208,29 @@ export async function drmRoute(req, env) {
     }
     await env.DB.prepare("DELETE FROM drm_license_challenges WHERE id=?").bind(challengeId).run();
     const now = Math.floor(Date.now() / 1000);
+    const keyRow = await env.DB.prepare(
+      "SELECT key_id,encrypted_key,nonce,key_version FROM drm_content_keys WHERE content_id=?"
+    ).bind(row.content_id).first();
+    if (!keyRow) return json({ error: "Protected media key has not been provisioned for this title", code: "DRM_KEY_NOT_PROVISIONED" }, 503);
+    let contentKey;
+    try { contentKey = b64url(await openContentKey(env, keyRow)); }
+    catch { return json({ error: "Protected media key vault could not be opened" }, 503); }
     const license = {
-      version: 1, licenseId: crypto.randomUUID(), userId: user.id,
-      deviceId, contentId: row.content_id, issuedAt: now, expiresAt: now + 300,
+      version: 2, licenseId: crypto.randomUUID(), userId: user.id,
+      deviceId, contentId: row.content_id, keyId: keyRow.key_id, keyVersion: keyRow.key_version,
+      issuedAt: now, expiresAt: now + 300,
       permissions: { playback: true, offline: false },
-      drmMode: "kryzowatch-device-bound-authorization"
+      encryption: { scheme: "HLS-AES-128", keyDelivery: "TLS-protected-signed-license" },
+      contentKey,
+      drmMode: "kryzowatch-device-bound-hls-authorization"
     };
     let token;
     try { token = await hmacLicense(env, license); }
     catch { return json({ error: "DRM license signing is not configured" }, 503); }
     await env.DB.prepare("UPDATE drm_devices SET last_seen_at=datetime('now') WHERE id=?").bind(deviceId).run();
     return json({ success: true, license: token, licensePayload: license,
-      licenseType: "signed-playback-authorization", contentKeyIncluded: false });
+      licenseType: "signed-device-bound-hls-aes-128-license", contentKeyIncluded: true,
+      keyId: keyRow.key_id, keyVersion: keyRow.key_version });
   }
 
   return json({ error: "DRM endpoint not found" }, 404);
