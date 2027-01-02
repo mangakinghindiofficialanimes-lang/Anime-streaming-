@@ -241,6 +241,28 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void createOrCheckDeviceKey() {
+        drmKeyButton.setEnabled(false);
+        drmKeyButton.setText("CHECKING...");
+        drmKeyStatus.setText("Creating or checking this phone's secure key...");
+        executor.execute(() -> {
+            String message;
+            try {
+                DeviceKeyStore.getOrCreatePublicJwk(this);
+                message = "Device key ready. Fingerprint: " + DeviceKeyStore.fingerprint(this)
+                        + "\\nPrivate key remains in Android Keystore. Server enrollment will be connected after sign-in is added.";
+            } catch (Exception e) {
+                message = "Could not create the device key on this Android version.";
+            }
+            final String result = message;
+            runOnUiThread(() -> {
+                drmKeyStatus.setText(result);
+                drmKeyButton.setEnabled(true);
+                drmKeyButton.setText("CREATE / CHECK DEVICE KEY");
+            });
+        });
+    }
+
     @Override
     protected void onDestroy() {
         executor.shutdownNow();
