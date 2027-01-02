@@ -16,7 +16,19 @@ const sha256 = async value => {
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 };
 const expires = seconds => new Date(Date.now() + seconds * 1000).toISOString().replace("T", " ").slice(0, 19);
-async function throttle(env, bucket, max = 30, windowSeconds = 900) {\n  const now = Math.floor(Date.now() / 1000);\n  const row = await env.DB.prepare("SELECT hits,window_started_at,blocked_until FROM auth_rate_limits WHERE bucket=?").bind(bucket).first();\n  if (row?.blocked_until > now) return false;\n  if (!row || now - row.window_started_at >= windowSeconds) {\n    await env.DB.prepare("INSERT INTO auth_rate_limits(bucket,hits,window_started_at,blocked_until) VALUES(?,1,?,0) ON CONFLICT(bucket) DO UPDATE SET hits=1,window_started_at=excluded.window_started_at,blocked_until=0").bind(bucket, now).run();\n    return true;\n  }\n  const hits = row.hits + 1;\n  await env.DB.prepare("UPDATE auth_rate_limits SET hits=?,blocked_until=? WHERE bucket=?").bind(hits, hits > max ? now + windowSeconds : 0, bucket).run();\n  return hits <= max;\n}\nasync function signedInUser(req, env) {
+async function throttle(env, bucket, max = 30, windowSeconds = 900) {
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT hits,window_started_at,blocked_until FROM auth_rate_limits WHERE bucket=?").bind(bucket).first();
+  if (row?.blocked_until > now) return false;
+  if (!row || now - row.window_started_at >= windowSeconds) {
+    await env.DB.prepare("INSERT INTO auth_rate_limits(bucket,hits,window_started_at,blocked_until) VALUES(?,1,?,0) ON CONFLICT(bucket) DO UPDATE SET hits=1,window_started_at=excluded.window_started_at,blocked_until=0").bind(bucket, now).run();
+    return true;
+  }
+  const hits = row.hits + 1;
+  await env.DB.prepare("UPDATE auth_rate_limits SET hits=?,blocked_until=? WHERE bucket=?").bind(hits, hits > max ? now + windowSeconds : 0, bucket).run();
+  return hits <= max;
+}
+async function signedInUser(req, env) {
   const token = (req.headers.get("cookie") || "").split(";").map(x => x.trim())
     .find(x => x.startsWith("kw_session="))?.slice(11) || "";
   if (!token) return null;
