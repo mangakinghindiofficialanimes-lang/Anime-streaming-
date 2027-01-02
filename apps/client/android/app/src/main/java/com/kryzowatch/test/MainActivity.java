@@ -254,7 +254,7 @@ public final class MainActivity extends Activity {
     }
 
     private void checkApi() {
-        final String base = apiInput.getText().toString().trim().replaceAll("/+$", "");
+        final String base = preferences.getString("api_base", "").trim().replaceAll("/+$", "");
         try {
             URL parsed = new URL(base);
             if (!"https".equalsIgnoreCase(parsed.getProtocol()) || parsed.getHost().isEmpty()) {
@@ -326,7 +326,7 @@ public final class MainActivity extends Activity {
             String session = preferences.getString("session_cookie", "");
             if (!session.isEmpty()) connection.setRequestProperty("Cookie", "kw_session=" + session);
             byte[] bytes = payload.toString().getBytes("UTF-8");
-            connection.getOutputStream().write(bytes);
+            try (java.io.OutputStream output = connection.getOutputStream()) { output.write(bytes); }
             int code = connection.getResponseCode();
             java.io.InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
             StringBuilder response = new StringBuilder();
@@ -351,6 +351,8 @@ public final class MainActivity extends Activity {
             authStatus.setText("Set and test the API address first.");
             return;
         }
+        final String email = emailInput.getText().toString().trim();
+        final String password = passwordInput.getText().toString();
         signInButton.setEnabled(false);
         signInButton.setText("SIGNING IN...");
         authStatus.setText("Checking account...");
@@ -358,8 +360,8 @@ public final class MainActivity extends Activity {
             String message;
             try {
                 JSONObject body = new JSONObject()
-                        .put("email", emailInput.getText().toString().trim())
-                        .put("password", passwordInput.getText().toString());
+                        .put("email", email)
+                        .put("password", password);
                 JSONObject result = apiPost("/api/auth/login", body);
                 int code = result.optInt("_httpCode", 500);
                 if (code == 200 && result.optBoolean("success")) {
